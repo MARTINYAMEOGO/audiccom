@@ -333,8 +333,7 @@ body[data-acc=commerce]{--acc:var(--green);--acct:var(--green2)}
 .hero{border-bottom:6px solid var(--acc)}
 .hero .kicker{color:var(--acc)}.sec .kicker{color:var(--acct)}
 .check li:before{color:var(--acct)}.mod{border-left-color:var(--acc)}
-.card.k-audit{--acct:var(--gold2);border-top:5px solid var(--gold)}.card.k-conseil{--acct:var(--blue2)}.card.k-formation{--acct:var(--blue2)}.card.k-commerce{--acct:var(--green2)}
-.card.k-conseil{border-top:5px solid var(--blue)}.card.k-formation{border-top:5px solid #3f86c8}.card.k-commerce{border-top:5px solid var(--green)}
+.card.k-audit{--acct:var(--gold2)}.card.k-conseil{--acct:var(--blue2)}.card.k-formation{--acct:var(--blue2)}.card.k-commerce{--acct:var(--green2)}
 .quad{display:flex;gap:6px;margin-top:22px}.quad i{height:6px;flex:1;border-radius:4px}
 .herologo{width:min(240px,60vw);height:auto;border-radius:50%;background:#fff;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .hero.home .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
@@ -374,7 +373,7 @@ a.card{transition:transform .15s,box-shadow .15s}a.card:hover{transform:translat
 .intro{max-width:70ch;color:var(--mut);margin:0 0 20px}.note{color:var(--mut);margin:16px 0 0;font-size:15px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
 .slot{border:2px dashed var(--line);border-radius:var(--r);min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:14px;color:var(--mut);background:var(--card);font-size:14px}
-.slot.real{border:1px solid var(--line);border-top:5px solid var(--gold);color:var(--ink)}.slot.real b{font-size:22px}
+.slot.real{border:1px solid var(--line);color:var(--ink)}.slot.real b{font-size:22px}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 .skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--gold);color:#1b1500;padding:10px 16px;border-radius:8px;font-weight:700}.skip:focus{left:8px}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
