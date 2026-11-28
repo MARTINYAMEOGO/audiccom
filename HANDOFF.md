@@ -46,7 +46,11 @@ BLOQUANTS RESTANTS avant mise en ligne (données à obtenir du cabinet) :
 ## Carrousel accueil (2026-11-27)
 Le bandeau (hero) de l'accueil EST le carrousel : `heroCarousel()` dans `build.mjs`, 7 diapositives (intro avec logo, Formation, Audit, Conseil, Commerce, FDFP, Agenda), couleur d'accent par service. Flèches, points, pause, auto 6 s (coupé si prefers-reduced-motion), swipe, flèches clavier. Le bloc blanc sous le hero a été retiré à la demande. Pages internes : hero inchangé. Sans photos (aucune fournie) : icônes + texte. Menu burger dès 1360 px. Testé : navigation, pause, console propre, rendu desktop ; mobile non revérifié.
 
+## Statistiques (2026-11-28)
+Google Analytics 4 branché dans `build.mjs` mais INACTIF tant que `C.analytics.ga4` est vide (aucun script, aucune bannière). Pour l'activer : créer une propriété GA4 (analytics.google.com), copier l'ID de mesure « G-XXXXXXXXXX » dans `C.analytics.ga4`, `git push`. Consentement : bannière Accepter/Refuser, choix gardé en localStorage (`ac_consent`), mode consentement GA (stockage refusé par défaut), IP anonymisées ; la page mentions légales décrit l'usage quand l'ID est présent. Événements envoyés : `whatsapp_click`, `phone_click`, `email_click`, `cta_devis_click` (avec page et libellé), `generate_lead` (envoi du formulaire, avec le service). À marquer comme « événements clés » dans GA4 : generate_lead, whatsapp_click, phone_click. Testé en local avec un faux ID (dataLayer, bannière, consentement) ; pas testé avec un vrai compte GA4. Pour suivre les canaux de communication : lien avec UTM, ex. `?utm_source=facebook&utm_medium=social&utm_campaign=formation-qualite`.
+
 ## Journal
+- 2026-11-28 : mesure d'audience GA4 (inactive en attente de l'ID).
 - 2026-11-27 (5) : carrousel déplacé dans le hero de l'accueil (bloc blanc retiré).
 - 2026-11-27 (4) : carrousel accueil + correctif chevauchement logo/menu.
 - 2026-11-27 (3) : audit webmaster/communication + corrections (voir section ci-dessus).

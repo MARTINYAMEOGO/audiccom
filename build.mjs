@@ -11,6 +11,7 @@ const C = {
   bp: "01 BP 5536 Abidjan 01",
   whatsapp: "+225 00 00 00 00 00", // numéro WhatsApp Business du cabinet (PLACEHOLDER)
   url: "https://www.audiccom.net", // domaine définitif (NON VÉRIFIÉ)
+  analytics: { ga4: "" }, // Google Analytics 4 : coller l'ID de mesure "G-XXXXXXXXXX" ici (vide = aucune mesure, aucune bannière)
   enLigne: false, // false = maquette : noindex + robots.txt "Disallow". Passer à true à la mise en production.
 };
 const PLACEHOLDER = /0 00 00 00 00/;
@@ -97,6 +98,9 @@ const split = (left, right) => `<div class="split"><div>${left}</div><aside>${ri
 const side = (t, inner) => `<div class="panel"><h3>${t}</h3>${inner}</div>`;
 const fdfpNote = `<div class="panel gold"><h3>Prise en charge FDFP</h3><p>Cabinet habilité par le FDFP : selon votre situation, tout ou partie de la formation peut être financée.</p><a class="more" href="financement-fdfp.html">Comment ça marche →</a></div>`;
 
+const ga = () => C.analytics.ga4
+  ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${C.analytics.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config','${C.analytics.ga4}',{anonymize_ip:true});</script>`
+  : "";
 const ldOrg = () => JSON.stringify({
   "@context": "https://schema.org", "@type": "ProfessionalService", name: C.nom + " Sarl", slogan: C.slogan,
   url: C.url, logo: C.url + "/assets/logo.jpg",
@@ -116,7 +120,7 @@ function page(file, title, desc, body, active) {
 <meta name="robots" content="${C.enLigne ? "index,follow" : "noindex,nofollow"}"><meta name="theme-color" content="#0f2a4a">
 <link rel="canonical" href="${C.url}/${file === "index.html" ? "" : file}">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:site_name" content="${C.nom}"><meta property="og:title" content="${title} | ${C.nom}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${C.url}/${file === "index.html" ? "" : file}"><meta property="og:image" content="${C.url}/assets/logo.jpg">
-<link rel="icon" href="assets/logo.jpg"><link rel="apple-touch-icon" href="assets/logo.jpg"><link rel="stylesheet" href="assets/style.css">${file === "index.html" ? `<script type="application/ld+json">${ldOrg()}</script>` : ""}</head><body data-acc="${(file.match(/^(audit|conseil|formation|commerce)/) || [, ""])[1]}">
+<link rel="icon" href="assets/logo.jpg"><link rel="apple-touch-icon" href="assets/logo.jpg"><link rel="stylesheet" href="assets/style.css">${ga()}${file === "index.html" ? `<script type="application/ld+json">${ldOrg()}</script>` : ""}</head><body data-acc="${(file.match(/^(audit|conseil|formation|commerce)/) || [, ""])[1]}">
 <a class="skip" href="#contenu">Aller au contenu</a>
 <div class="top"><div class="wrap"><span>${C.adresse}</span><span><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a> · <a href="mailto:${C.email}">${C.email}</a></span></div></div>
 <header class="bar"><div class="wrap">
@@ -397,6 +401,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 .car-play{font-size:12px!important}
 @media (max-width:900px){.car-slide{grid-template-columns:1fr;min-height:0}.bigico{display:none}}
 @media (max-width:560px){.hero.home.car{padding:40px 0 26px}}
+.cons-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;max-width:720px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:0 12px 36px rgba(0,0,0,.25)}.cons-bar p{margin:0;font-size:14.5px;flex:1 1 280px}.cons-bar a{color:var(--blue2)}
+.btn-line{border-color:var(--line);color:var(--ink);background:transparent}.btn-line:hover{border-color:var(--blue2)}
 .sessions{border-collapse:collapse;width:100%;min-width:620px}.sessions th,.sessions td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}.sessions th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.sessions tr:last-child td{border-bottom:0}
 
 .more{display:inline-block;margin-top:14px;font-weight:600;color:var(--navy2);text-decoration:none}
@@ -453,11 +459,25 @@ cv.addEventListener('mouseenter',stop);cv.addEventListener('mouseleave',start);c
 vw.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){go(i-1)}if(e.key==='ArrowRight'){go(i+1)}});
 let x0=null;vw.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});vw.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40){go(i+(dx<0?1:-1));start()}x0=null});
 setP(paused);go(0)}
+(function(){const g=window.gtag;if(!g)return;
+const ev=(n,p)=>{try{g('event',n,p||{})}catch(e){}};
+document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'',p={page:location.pathname};
+if(h.indexOf('wa.me')>-1)ev('whatsapp_click',p);
+else if(h.indexOf('tel:')===0)ev('phone_click',p);
+else if(h.indexOf('mailto:')===0)ev('email_click',p);
+else if(h.indexOf('contact.html')>-1){p.label=(a.textContent||'').trim().slice(0,40);ev('cta_devis_click',p)}});
+let c=null;try{c=localStorage.getItem('ac_consent')}catch(e){}
+const upd=()=>g('consent','update',{analytics_storage:'granted'});
+if(c==='yes')upd();
+else if(c!=='no'){const b=document.createElement('div');b.className='cons-bar';b.setAttribute('role','region');b.setAttribute('aria-label','Mesure d’audience');
+b.innerHTML='<p>Nous mesurons l’audience du site (pages vues, provenance) pour l’améliorer. <a href="mentions-legales.html">En savoir plus</a></p><div><button type="button" class="btn btn-gold btn-sm" data-v="yes">Accepter</button> <button type="button" class="btn btn-line btn-sm" data-v="no">Refuser</button></div>';
+b.addEventListener('click',e=>{const v=e.target.getAttribute&&e.target.getAttribute('data-v');if(!v)return;try{localStorage.setItem('ac_consent',v)}catch(x){}if(v==='yes')upd();b.remove()});
+document.body.appendChild(b)}})();
 const f=document.getElementById('devis');
 if(f){const q=new URLSearchParams(location.search).get('service');if(q){[...f.service.options].forEach(o=>{if(o.text===q)o.selected=true})}
 f.addEventListener('submit',e=>{e.preventDefault();if(!f.checkValidity()){f.reportValidity();return}
 const d=new FormData(f);const body='Nom : '+d.get('nom')+'\\nOrganisation : '+d.get('org')+'\\nTéléphone : '+d.get('tel')+'\\nEmail : '+d.get('email')+'\\nService : '+d.get('service')+'\\n\\n'+d.get('msg');
-f.querySelector('.ok').hidden=false;location.href='mailto:'+f.dataset.to+'?subject='+encodeURIComponent('Demande – '+d.get('service'))+'&body='+encodeURIComponent(body)})}
+if(window.gtag)gtag('event','generate_lead',{service:d.get('service')});f.querySelector('.ok').hidden=false;location.href='mailto:'+f.dataset.to+'?subject='+encodeURIComponent('Demande – '+d.get('service'))+'&body='+encodeURIComponent(body)})}
 `);
 
 // ---------- MENTIONS LÉGALES ---------- (champs [À COMPLÉTER] : informations juridiques à fournir par le cabinet)
@@ -468,7 +488,7 @@ page("mentions-legales.html", "Mentions légales et confidentialité",
     `<h2>Éditeur du site</h2><dl><dt>Dénomination</dt><dd>${C.nom} Sarl</dd><dt>Siège</dt><dd>${C.adresse} – ${C.bp}</dd><dt>Capital / RCCM / N° compte contribuable</dt><dd>[À COMPLÉTER]</dd><dt>Directeur de la publication</dt><dd>[À COMPLÉTER]</dd><dt>Contact</dt><dd>${C.email}</dd></dl>
 <h2>Hébergement</h2><p>[À COMPLÉTER : nom et adresse de l'hébergeur]</p>
 <h2>Données personnelles</h2><p>Les informations saisies dans le formulaire de contact (nom, organisation, téléphone, email, message) servent uniquement à répondre à votre demande. Elles ne sont ni vendues ni cédées. Conformément à la loi ivoirienne n° 2013-450 relative à la protection des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression en écrivant à ${C.email}. <em>[Texte à faire valider par le cabinet et, si besoin, par un conseil juridique ; déclaration auprès de l'ARTCI à vérifier.]</em></p>
-<h2>Cookies et mesure d'audience</h2><p>Ce site n'utilise pas de cookies de suivi à ce jour. Si un outil de mesure d'audience est ajouté, cette page sera mise à jour.</p>
+<h2>Cookies et mesure d'audience</h2><p>${C.analytics.ga4 ? "Ce site utilise Google Analytics pour mesurer son audience (pages consultées, provenance des visites, actions comme un clic sur WhatsApp ou l'envoi du formulaire). Les cookies de mesure ne sont déposés qu'avec votre accord, que vous pouvez refuser sans conséquence sur votre navigation. Les adresses IP sont anonymisées." : "Ce site n'utilise pas de cookies de suivi à ce jour. Si un outil de mesure d'audience est ajouté, cette page sera mise à jour."}</p>
 <h2>Propriété intellectuelle</h2><p>Les textes, logos et visuels du site sont la propriété d'${C.nom} sauf mention contraire. Toute reproduction sans autorisation est interdite.</p>`,
     side("Une question ?", `<p>Pour exercer vos droits ou obtenir une précision sur ces informations :</p><a class="btn btn-gold btn-sm" href="contact.html">Nous contacter</a>`))), "mentions-legales.html");
 
@@ -485,6 +505,7 @@ writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<ur
 const alertes = [];
 if (!telOk) alertes.push("téléphone = placeholder");
 if (/audiccom\.net/.test(C.email)) alertes.push("email non confirmé (contact@audiccom.net)");
+if (!C.analytics.ga4) alertes.push("mesure d'audience non configurée (C.analytics.ga4)");
 if (!C.enLigne) alertes.push("enLigne=false : site en noindex (normal pour la maquette)");
 if (alertes.length) console.warn("⚠ À traiter avant mise en ligne : " + alertes.join(" ; "));
 
