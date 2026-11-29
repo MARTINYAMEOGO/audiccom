@@ -1,7 +1,7 @@
 
 const b=document.querySelector('.burger'),n=document.querySelector('.nav');
 b&&b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
-document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>x.parentElement.classList.toggle('open')));
+document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>{const o=x.parentElement.classList.toggle('open');x.setAttribute('aria-expanded',o)}));
 const cv=document.querySelector('.car');
 if(cv){const tr=cv.querySelector('.car-track'),sl=[...tr.children],dots=[...cv.querySelectorAll('.car-dots button')],pb=cv.querySelector('.car-play'),vw=cv.querySelector('.car-view');
 let i=0,t=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;

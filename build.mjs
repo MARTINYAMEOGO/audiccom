@@ -23,15 +23,12 @@ mkdirSync(`${OUT}/assets`, { recursive: true });
 
 const NAV = [
   ["index.html", "Accueil"],
-  ["formation.html", "Formation", [
-    ["formation.html", "Toutes les formations"],
-    ["formation-management-qualite.html", "Management de la qualité"],
-    ["formation-ressources-humaines.html", "Gestion des ressources humaines"],
-    ["formation-gestion-de-projet.html", "Gestion de projet"],
+  ["index.html#services", "Services", [
+    ["formation.html", "Formation"],
+    ["audit.html", "Audit"],
+    ["conseil-organisation.html", "Conseil & organisation"],
+    ["commerce.html", "Commerce"],
   ]],
-  ["audit.html", "Audit"],
-  ["conseil-organisation.html", "Conseil & organisation"],
-  ["commerce.html", "Commerce"],
   ["financement-fdfp.html", "Financement FDFP"],
   ["partenaires-evenements.html", "Événements"],
   ["a-propos.html", "À propos"],
@@ -87,8 +84,8 @@ const steps = (items) =>
   `<ol class="steps">${items.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol>`;
 const faq = (items) =>
   `<div class="faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
-const section = (title, inner, cls = "", kicker = "") =>
-  `<section class="sec ${cls}"><div class="wrap">${kicker ? `<p class="kicker">${kicker}</p>` : ""}${title ? `<h2>${title}</h2>` : ""}${inner}</div></section>`;
+const section = (title, inner, cls = "", kicker = "", id = "") =>
+  `<section class="sec ${cls}"${id ? ` id="${id}"` : ""}><div class="wrap">${kicker ? `<p class="kicker">${kicker}</p>` : ""}${title ? `<h2>${title}</h2>` : ""}${inner}</div></section>`;
 const cta = (t = "Parlons de votre besoin", d = "Décrivez-nous votre situation : nous revenons vers vous avec une première orientation, sans engagement.") =>
   `<section class="cta"><div class="wrap"><div><h2>${t}</h2><p>${d}</p></div><a class="btn btn-gold" href="contact.html">Demander un devis</a></div></section>`;
 const hero = (kicker, h1, lead, crumbs = "", extra = "") =>
@@ -111,7 +108,7 @@ const ldOrg = () => JSON.stringify({
 function page(file, title, desc, body, active) {
   const nav = NAV.map(([h, t, sub]) =>
     sub
-      ? `<li class="has-sub${active && active.startsWith("formation") ? " on" : ""}"><a href="${h}">${t}</a><button class="sub-btn" aria-label="Ouvrir le sous-menu">▾</button><ul class="sub">${sub.map(([sh, st]) => `<li><a href="${sh}">${st}</a></li>`).join("")}</ul></li>`
+      ? `<li class="has-sub${active && (active.startsWith("formation") || sub.some(([sh]) => sh === active)) ? " on" : ""}"><a href="${h}">${t}</a><button class="sub-btn" aria-label="Ouvrir le sous-menu ${t}" aria-expanded="false">▾</button><ul class="sub">${sub.map(([sh, st]) => `<li><a href="${sh}">${st}</a></li>`).join("")}</ul></li>`
       : `<li${active === h ? ' class="on"' : ""}><a href="${h}">${t}</a></li>`
   ).join("");
   const html = `<!doctype html>
@@ -150,7 +147,7 @@ page("index.html", "Cabinet de formation, audit et conseil à Abidjan",
     ["Conseil & organisation", "Diagnostic, structuration, procédures, pilotage : nous vous accompagnons jusqu'à la mise en œuvre.", "conseil-organisation.html", "conseil"],
     ["Formation", "Qualité, ressources humaines, gestion de projet : des sessions pratiques pour vos équipes, en inter ou en intra-entreprise.", "formation.html", "formation"],
     ["Commerce", "Développement commercial, structuration de l'offre et appui à la vente pour accélérer votre activité.", "commerce.html", "commerce"],
-  ], 4), "", "Nos services")
+  ], 4), "", "Nos services", "services")
   + section("Nos domaines de formation", cards([
     ["Management de la qualité", "Démarche qualité, processus, audit interne, amélioration continue.", "formation-management-qualite.html", "check"],
     ["Gestion des ressources humaines", "Recrutement, paie, droit du travail, gestion des compétences, management d'équipe.", "formation-ressources-humaines.html", "users"],
@@ -327,7 +324,8 @@ a{color:inherit}img{max-width:100%}
 .top{background:var(--navy);color:#cfd9e8;font-size:13px}.top .wrap{display:flex;justify-content:space-between;gap:12px;padding:7px 20px;flex-wrap:wrap}.top a{text-decoration:none}
 .bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.nav .btn{white-space:nowrap}.nav{flex:none}
 .logo img{width:52px;height:52px;border-radius:50%;background:#fff;display:block}
 .logo.light img{box-shadow:0 0 0 3px rgba(255,255,255,.15)}
 body[data-acc=audit]{--acc:var(--gold);--acct:var(--gold2)}
@@ -432,7 +430,7 @@ dl{margin:0}dt{font-weight:700;font-size:13px;text-transform:uppercase;letter-sp
 @media (max-width:900px){
  .g3,.g4,.steps{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr 1fr}
 }
-@media (max-width:1360px){
+@media (max-width:1100px){
  .burger{display:block}
  .nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--card);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:12px 20px 20px;gap:10px}
  .nav.open{display:flex}.nav ul{flex-direction:column}
@@ -446,7 +444,7 @@ dl{margin:0}dt{font-weight:700;font-size:13px;text-transform:uppercase;letter-sp
 writeFileSync(`${OUT}/assets/app.js`, `
 const b=document.querySelector('.burger'),n=document.querySelector('.nav');
 b&&b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
-document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>x.parentElement.classList.toggle('open')));
+document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>{const o=x.parentElement.classList.toggle('open');x.setAttribute('aria-expanded',o)}));
 const cv=document.querySelector('.car');
 if(cv){const tr=cv.querySelector('.car-track'),sl=[...tr.children],dots=[...cv.querySelectorAll('.car-dots button')],pb=cv.querySelector('.car-play'),vw=cv.querySelector('.car-view');
 let i=0,t=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;

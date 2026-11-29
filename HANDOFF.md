@@ -49,7 +49,11 @@ Le bandeau (hero) de l'accueil EST le carrousel : `heroCarousel()` dans `build.m
 ## Statistiques (2026-11-28)
 Google Analytics 4 branché dans `build.mjs` mais INACTIF tant que `C.analytics.ga4` est vide (aucun script, aucune bannière). Pour l'activer : créer une propriété GA4 (analytics.google.com), copier l'ID de mesure « G-XXXXXXXXXX » dans `C.analytics.ga4`, `git push`. Consentement : bannière Accepter/Refuser, choix gardé en localStorage (`ac_consent`), mode consentement GA (stockage refusé par défaut), IP anonymisées ; la page mentions légales décrit l'usage quand l'ID est présent. Événements envoyés : `whatsapp_click`, `phone_click`, `email_click`, `cta_devis_click` (avec page et libellé), `generate_lead` (envoi du formulaire, avec le service). À marquer comme « événements clés » dans GA4 : generate_lead, whatsapp_click, phone_click. Testé en local avec un faux ID (dataLayer, bannière, consentement) ; pas testé avec un vrai compte GA4. Pour suivre les canaux de communication : lien avec UTM, ex. `?utm_source=facebook&utm_medium=social&utm_campaign=formation-qualite`.
 
+## Menu (2026-11-29)
+Menu principal : Accueil, Services (sous-menu : Formation, Audit, Conseil & organisation, Commerce), Financement FDFP, Événements, À propos + bouton « Demander un devis ». Le lien « Services » mène à l'ancre `#services` de l'accueil ; « Services » est surligné sur toutes les pages de service (y compris les 3 formations détaillées, accessibles depuis la page Formation et le pied de page). Barre : logo non tronqué, bouton sur une ligne, menu burger dès 1100 px. L'objet `NAV` de `build.mjs` pilote le menu. La version 3D est sauvegardée sur la branche locale `archive-3d` (non retenue).
+
 ## Journal
+- 2026-11-29 (2) : menu Services avec 4 sous-menus, barre corrigée ; retour à l'ancienne version (3D archivée).
 - 2026-11-28 : mesure d'audience GA4 (inactive en attente de l'ID).
 - 2026-11-27 (5) : carrousel déplacé dans le hero de l'accueil (bloc blanc retiré).
 - 2026-11-27 (4) : carrousel accueil + correctif chevauchement logo/menu.
