@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-21 (2) : texte du mot du Gérant justifié (à gauche sur téléphone), publié.
 - 2026-12-21 : commit et push de tout le travail (3D, bilingue, mot du Gérant, refonte, carte, icônes) à la demande de l'utilisateur.
 - 2026-12-10 (6) : à la demande de l'utilisateur (couleurs « jeu vidéo », fond inadapté), icônes reteintées en acier bleuté et laiton (script local, versions colorées non conservées dans le projet) ; fond blanc et gris froid au lieu du crème, bandeaux marine sans halo ni quadrillage. Thème sombre non vérifié.
 - 2026-12-10 (5) : séparateurs dorés, « +20 ans », pause et flèches du carrousel retirés. Icônes 3D (3dicons.co, CC0, téléchargées avec l'accord de l'utilisateur) détourées dans `src/icones/` ; elles remplacent les icônes SVG, les coches et les objets Three.js des diapositives 2 à 7 (seul le disque-logo reste en 3D animée). Leurs couleurs (rouge, orange, bleu) ne sont pas celles du logo : à confirmer avec l'utilisateur. Petites icônes du pied de page et WhatsApp restées en trait.

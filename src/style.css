@@ -203,6 +203,11 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 .letter .salut{font:700 24px var(--titres)}
 .letter .sign{font:italic 700 22px/1.4 var(--titres);color:var(--blue2)}
 
+/* Texte du mot du Gérant justifié (page dédiée et extrait de l'accueil), avec césure pour éviter les grands blancs */
+.letter p:not(.salut):not(.sign),.mot blockquote p{text-align:justify;hyphens:auto}
+/* sur téléphone, la justification creuse de grands blancs : on aligne à gauche */
+@media (max-width:560px){.letter p:not(.salut):not(.sign),.mot blockquote p{text-align:left}}
+
 /* ---------- 9. Formulaire, tableau, partenaires ---------- */
 .form{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--ombre)}
 .split>*,.two>*{min-width:0} /* évite le débordement sur petit écran */
