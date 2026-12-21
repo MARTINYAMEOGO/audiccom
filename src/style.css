@@ -42,6 +42,13 @@ img{max-width:100%}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
 .hero a:focus-visible,.cta a:focus-visible,.foot a:focus-visible,.top a:focus-visible{outline-color:var(--gold)}
 
+/* Texte courant justifié sur tout le site, ordinateur et téléphone (titres, menu et boutons exclus).
+   La césure automatique limite les blancs entre les mots quand le navigateur la propose. */
+main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:auto}
+/* éléments courts volontairement centrés ou alignés à gauche */
+.reperes li,.carte-vide p{text-align:center}
+.letter p.salut,.letter p.sign,.letter p.auteur,main .kicker{text-align:left}
+
 /* ---------- 3. En-tête et menu ---------- */
 .top{background:#0a1d34;color:#c6d2e4;font-size:13px}
 .top .wrap{display:flex;justify-content:space-between;gap:12px;padding-block:7px;flex-wrap:wrap}
@@ -206,10 +213,6 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 /* signature nominative sous la lettre (classe exclue de la justification car très courte) */
 .letter p.auteur{margin-top:-6px;text-align:left}
 .letter .auteur b{font-family:var(--titres);font-size:20px}
-/* Texte du mot du Gérant justifié (page dédiée et extrait de l'accueil), avec césure pour éviter les grands blancs */
-.letter p:not(.salut):not(.sign),.mot blockquote p{text-align:justify;hyphens:auto}
-/* sur téléphone, la justification creuse de grands blancs : on aligne à gauche */
-@media (max-width:560px){.letter p:not(.salut):not(.sign),.mot blockquote p{text-align:left}}
 
 /* ---------- 9. Formulaire, tableau, partenaires ---------- */
 .form{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--ombre)}

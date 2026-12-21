@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-21 (4) : tout le texte courant justifié, y compris sur téléphone, à la demande de l'utilisateur, publié.
 - 2026-12-21 (3) : nom du Gérant ajouté et publié.
 - 2026-12-21 (2) : texte du mot du Gérant justifié (à gauche sur téléphone), publié.
 - 2026-12-21 : commit et push de tout le travail (3D, bilingue, mot du Gérant, refonte, carte, icônes) à la demande de l'utilisateur.
