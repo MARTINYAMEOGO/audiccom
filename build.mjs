@@ -1,5 +1,5 @@
 // Générateur du site AUDICCOM (maquette). Usage : node build.mjs  -> écrit dans ./site
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync } from "node:fs";
 
 // ---- À CONFIRMER AVEC LE CABINET (valeurs provisoires) ----
 const C = {
@@ -18,9 +18,41 @@ const PLACEHOLDER = /0 00 00 00 00/;
 const telOk = !PLACEHOLDER.test(C.tel);
 const digits = (t) => t.replace(/\D/g, "");
 
+// ---------- Internationalisation : le français est la source, l'anglais vient d'un dictionnaire ----------
+// Les pages sont générées deux fois (fr à la racine, en dans /en/). En anglais, chaque texte du HTML final est
+// remplacé par sa traduction dans src/i18n-en.json (clé = texte français exact). Les textes sans traduction
+// restent en français et sont listés à la fin du build.
+let LANG = "fr";
+const DICT_EN = JSON.parse(readFileSync("src/i18n-en.json", "utf8"));
+const MISSING = new Set();
+const dec = (x) => x.replace(/&amp;/g, "&");
+const enc = (x) => x.replace(/&(?!amp;|#?\w+;)/g, "&amp;");
+function trText(raw) {
+  const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const core = m[2];
+  if (!core || !/[A-Za-zÀ-ÿ]/.test(core)) return raw;
+  const year = (core.match(/\b20\d\d\b/) || [""])[0];
+  const out = core.split(" | ").map((p) => {
+    const k = dec(p).replace(/\s+/g, " ").replace(/\b20\d\d\b/g, "{Y}");
+    if (k in DICT_EN) return enc(DICT_EN[k]).replace(/\{Y\}/g, year);
+    MISSING.add(k);
+    return p;
+  });
+  return m[1] + out.join(" | ") + m[3];
+}
+function trTag(tag) {
+  if (tag.startsWith("<!")) return tag;
+  let t = tag.replace(/\b(aria-label|alt|title|aria-roledescription)="([^"]*)"/g, (_, a, v) => `${a}="${trText(v)}"`);
+  if (/name="description"|property="og:(title|description)"/.test(t)) t = t.replace(/\bcontent="([^"]*)"/, (_, v) => `content="${trText(v)}"`);
+  t = t.replace(/href="(contact\.html\?service=)([^"#]*)(#[^"]*)?"/, (_, p, v, h) => `href="${p}${encodeURIComponent(trText(decodeURIComponent(v)))}${h || ""}"`);
+  return t;
+}
+const translateHtml = (html) => html.replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>|[^<]+/g, (tok) => (/^<(script|style)\b/.test(tok) ? tok : tok[0] === "<" ? trTag(tok) : trText(tok)));
+
 const OUT = "site";
 mkdirSync(`${OUT}/assets`, { recursive: true });
 
+// Menu principal : [page, libellé, sous-menu facultatif].
 const NAV = [
   ["index.html", "Accueil"],
   ["index.html#services", "Services", [
@@ -31,27 +63,27 @@ const NAV = [
   ]],
   ["financement-fdfp.html", "Financement FDFP"],
   ["partenaires-evenements.html", "Événements"],
-  ["a-propos.html", "À propos"],
+  ["a-propos.html", "À propos", [
+    ["a-propos.html", "Le cabinet"],
+    ["mot-du-gerant.html", "Mot du Gérant"],
+  ]],
 ];
 
-// Icônes SVG (style trait, héritent de currentColor)
-const svg = (p) => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const ICONS = {
-  audit: svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="m8.5 11 1.8 1.8 3.4-3.6"/>'),
-  conseil: svg('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
-  formation: svg('<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.2V16c0 1.2 2.7 3 6 3s6-1.8 6-3v-4.8"/><path d="M22 9v6"/>'),
-  commerce: svg('<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 8H6"/>'),
-  check: svg('<circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8L16 9.5"/>'),
-  users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.3c2.2.7 3.5 2.6 3.5 5.2"/>'),
-  project: svg('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/>'),
-  calendar: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-  handshake: svg('<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2L15 11l-3 3a1.4 1.4 0 0 1-2-2l4.5-4.5a3 3 0 0 1 4 0L21 9"/><path d="m3 9 4-3 4 1"/><path d="m3 9 5.5 5.5"/>'),
-  megaphone: svg('<path d="M3 11v2a1 1 0 0 0 1 1h3l8 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/><path d="M7 14l1 5h2.5l-1-4.5"/>'),
-  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-};
+// Icônes 3D : images de la bibliothèque 3dicons.co (licence CC0), détourées dans src/icones/.
+const icone = (nom) => `<img class="i3d" src="assets/icones/${nom}.webp" alt="" width="400" height="400">`;
+// Rôle dans le site -> fichier image
+const ICONS = Object.fromEntries(Object.entries({
+  audit: "audit", conseil: "conseil", formation: "formation", commerce: "commerce",
+  check: "coche", fdfp: "financement", users: "personnes", project: "projet",
+  calendar: "agenda", web: "ordinateur", handshake: "drapeau", cible: "cible",
+  megaphone: "annonce", mic: "micro", lieu: "lieu",
+}).map(([cle, fichier]) => [cle, icone(fichier)]));
 
 const esc = (s) => s;
+// ---------- Briques HTML réutilisées par les pages ----------
+// Liste à coches.
 const ul = (a) => `<ul class="check">${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+// Grille de cartes : [titre, texte, lien facultatif, icône].
 const cards = (items, cols = 3) =>
   `<div class="grid g${cols}">${items
     .map(
@@ -59,45 +91,101 @@ const cards = (items, cols = 3) =>
       ${ico ? `<span class="ico">${ICONS[ico] || ico}</span>` : ""}<h3>${t}</h3><p>${d}</p>${href ? `<span class="more">En savoir plus →</span>` : ""}</${href ? "a" : "div"}>`
     )
     .join("")}</div>`;
+// Carrousel de l'accueil : une diapositive d'introduction puis une par service.
 const heroCarousel = () => {
   const slides = [
     ["formation", "formation", "Formation", "Formez vos équipes, en inter ou en intra-entreprise", "Qualité, ressources humaines, gestion de projet : des sessions concrètes, animées par des consultants-formateurs.", "formation.html", "Découvrir les formations"],
     ["audit", "audit", "Audit", "Un regard indépendant sur votre organisation", "Évaluation de vos processus et de vos pratiques, avec un plan d'actions priorisé.", "audit.html", "Voir l'offre d'audit"],
     ["conseil", "conseil", "Conseil & organisation", "Structurer pour mieux piloter", "Diagnostic, procédures, tableaux de bord : un accompagnement jusqu'à la mise en œuvre.", "conseil-organisation.html", "Voir l'accompagnement"],
     ["commerce", "commerce", "Commerce", "Développer votre activité commerciale", "Structuration de l'offre, outils de vente et suivi des résultats.", "commerce.html", "Voir l'appui commercial"],
-    ["fdfp", "check", "Financement", "Des formations finançables via le FDFP", "Cabinet habilité : nous vous aidons à vérifier votre situation avant l'inscription.", "financement-fdfp.html", "Comprendre le financement"],
+    ["fdfp", "fdfp", "Financement", "Des formations finançables via le FDFP", "Cabinet habilité : nous vous aidons à vérifier votre situation avant l'inscription.", "financement-fdfp.html", "Comprendre le financement"],
     ["agenda", "calendar", "Agenda", "Séances de formation et événements", "Calendrier des sessions, partenaires et rendez-vous du cabinet.", "partenaires-evenements.html", "Voir l'agenda"],
   ];
   const n = slides.length + 1;
   const first = `<div class="car-slide" data-acc="" role="group" aria-roledescription="diapositive" aria-label="1 sur ${n}"><div class="cs-text"><p class="kicker">Abidjan · Côte d'Ivoire</p>
 <h1>La clef pour votre <em>performance</em>.</h1>
 <p class="lead">Audit, conseil, formation et commerce : nous aidons les entreprises et les institutions à structurer leurs équipes et leurs méthodes.</p>
-<div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-ghost" href="formation.html">Voir les formations</a></div>
-<ul class="badges"><li>Cabinet habilité FDFP</li><li>Formations inter et intra-entreprise</li><li>Cocody, Abidjan</li></ul></div>
+<div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-ghost" href="formation.html">Voir les formations</a></div></div>
 <img class="herologo" src="assets/logo.jpg" alt="Logo AUDICCOM : audit, conseil, formation, commerce" width="240" height="240"></div>`;
   const rest = slides.map(([acc, ico, k, t, d, href, lab], i) => `<div class="car-slide" data-acc="${acc}" role="group" aria-roledescription="diapositive" aria-label="${i + 2} sur ${n}"><div class="cs-text"><p class="kicker">${k}</p><h2 class="h1">${t}</h2><p class="lead">${d}</p><div class="actions"><a class="btn btn-gold" href="${href}">${lab}</a><a class="btn btn-ghost" href="contact.html">Demander un devis</a></div></div><span class="bigico" aria-hidden="true">${ICONS[ico]}</span></div>`);
   const dots = Array.from({ length: n }, (_, i) => `<button type="button" aria-label="Aller à la diapositive ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("");
   return `<header class="hero home car" aria-roledescription="carrousel" aria-label="À la une"><div class="wrap"><div class="car-view" tabindex="0"><div class="car-track">${[first, ...rest].join("")}</div></div>
-<div class="car-ctl"><button class="car-prev" type="button" aria-label="Diapositive précédente">‹</button><div class="car-dots">${dots}</div><button class="car-next" type="button" aria-label="Diapositive suivante">›</button><button class="car-play" type="button" aria-label="Mettre en pause le défilement automatique">❚❚</button></div></div></header>`;
+<div class="car-ctl"><div class="car-dots">${dots}</div></div></div></header>`;
 };
+// Étapes numérotées.
 const steps = (items) =>
   `<ol class="steps">${items.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol>`;
+// Questions / réponses dépliables.
 const faq = (items) =>
   `<div class="faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
+// Section de page : titre, contenu, variante de fond, surtitre, ancre.
 const section = (title, inner, cls = "", kicker = "", id = "") =>
   `<section class="sec ${cls}"${id ? ` id="${id}"` : ""}><div class="wrap">${kicker ? `<p class="kicker">${kicker}</p>` : ""}${title ? `<h2>${title}</h2>` : ""}${inner}</div></section>`;
+// Bandeau d'appel à l'action en bas de page.
 const cta = (t = "Parlons de votre besoin", d = "Décrivez-nous votre situation : nous revenons vers vous avec une première orientation, sans engagement.") =>
-  `<section class="cta"><div class="wrap"><div><h2>${t}</h2><p>${d}</p></div><a class="btn btn-gold" href="contact.html">Demander un devis</a></div></section>`;
-const hero = (kicker, h1, lead, crumbs = "", extra = "") =>
-  `<header class="hero"><div class="wrap">${crumbs}<p class="kicker">${kicker}</p><h1>${h1}</h1><p class="lead">${lead}</p>${extra}</div></header>`;
+  `<section class="cta"><div class="wrap"><div><h2>${t}</h2><p>${d}</p></div><div class="cta-btns"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-ghost" href="https://wa.me/${digits(C.whatsapp)}" rel="noopener" target="_blank">Écrire sur WhatsApp</a></div></div></section>`;
+// Bandeau en tête de page ; « ico » affiche l'icône du service en décor.
+const hero = (kicker, h1, lead, crumbs = "", extra = "", ico = "") =>
+  `<header class="hero"><div class="wrap">${ico ? `<span class="hero-ico" aria-hidden="true">${ICONS[ico]}</span>` : ""}${crumbs}<p class="kicker">${kicker}</p><h1>${h1}</h1><p class="lead">${lead}</p>${extra}</div></header>`;
+// Fil d'Ariane.
 const crumbs = (...c) => `<nav class="crumbs" aria-label="Fil d'Ariane"><a href="index.html">Accueil</a>${c.map(([h, t]) => ` / ${h ? `<a href="${h}">${t}</a>` : `<span>${t}</span>`}`).join("")}</nav>`;
+// Mise en page en deux colonnes : contenu + encadrés.
 const split = (left, right) => `<div class="split"><div>${left}</div><aside>${right}</aside></div>`;
 const side = (t, inner) => `<div class="panel"><h3>${t}</h3>${inner}</div>`;
 const fdfpNote = `<div class="panel gold"><h3>Prise en charge FDFP</h3><p>Cabinet habilité par le FDFP : selon votre situation, tout ou partie de la formation peut être financée.</p><a class="more" href="financement-fdfp.html">Comment ça marche →</a></div>`;
 
+// Bande de repères placée sous le carrousel : les preuves visibles sans effort.
+const reperes = () => `<div class="reperes"><ul class="wrap">${[
+  ["FDFP", "Cabinet habilité"],
+  ["4 métiers", "Formation, audit, conseil, commerce"],
+  ["Inter / intra", "Formations pour vos équipes"],
+].map(([v, t]) => `<li><b>${v}</b><span>${t}</span></li>`).join("")}</ul></div>`;
+
+// Carte d'accès. Google Maps n'est chargé qu'après un clic : aucun cookie tiers sans action du visiteur.
+const carte = () => {
+  const q = encodeURIComponent("Saphir Center, Cocody, Abidjan");
+  return `<div class="carte" data-q="${q}"><div class="carte-vide"><span class="ico" aria-hidden="true">${ICONS.lieu}</span><p><b>${C.adresse}</b><br>${C.bp}</p><button class="btn btn-navy carte-btn" type="button">Afficher la carte</button><small>La carte est fournie par Google Maps, qui peut déposer des cookies.</small></div></div>
+<p class="carte-lien"><a class="more" href="https://www.google.com/maps/search/?api=1&query=${q}" rel="noopener" target="_blank">Ouvrir l'itinéraire dans Google Maps →</a></p>`;
+};
+
+// ---------- MOT DU GÉRANT ----------
+// Texte fourni par le cabinet (document « Mot du Gérant »). Nom du gérant non communiqué : à compléter si souhaité.
+const MOT = [
+  "Depuis plus de 20 ans, mon parcours se situe à la croisée de la direction d’entreprise, du conseil en organisation et de la formation.",
+  "Avant de diriger AUDICCOM Sarl, j’ai occupé pendant près de quinze ans des fonctions de Directeur Général et de Directeur Technique dans l’industrie et le transport au Burkina Faso, et enrichi mon expérience en qualité et organisation en Tunisie et en France. J’interviens également en tant que formateur dans l’enseignement supérieur.",
+  "Diplômé du CNAM de Paris et de l’Université SESAME de Tunis, formateur certifié IFC/LPI, avec toute l’équipe d’AUDICCOM, nous avons à cœur d’accompagner vos organisations dans leur quête de la performance et de transmettre des méthodes concrètes et éprouvées, aussi bien auprès des dirigeants que des équipes de travail.",
+  "AUDICCOM dispose d’un vivier de consultants expérimentés dans ses différents domaines d’expertise, afin de couvrir l’ensemble des besoins de nos clients, qu’il s’agisse de formation, de conseil en organisation et management ou d’audit.",
+  "Notre engagement : vous apporter des solutions pragmatiques et durables au service de votre croissance et du pilotage de votre performance.",
+];
+// Portrait (photo optimisée : src/gerant.jpg), réutilisé sur l'accueil et sur la page dédiée.
+const portrait = () => `<figure class="portrait"><img src="assets/gerant.jpg" alt="Portrait du Gérant d'AUDICCOM Sarl" width="840" height="1050" loading="lazy"><figcaption><b>Le Gérant</b><span>AUDICCOM Sarl</span></figcaption></figure>`;
+// Extrait affiché sur l'accueil, avec renvoi vers la page complète.
+const motExtrait = () => `<div class="mot">${portrait()}<div><p class="kicker">Mot du Gérant</p><h2>Votre performance, notre engagement</h2><blockquote><p>${MOT[0]}</p><p>${MOT[4]}</p></blockquote><a class="btn btn-navy" href="mot-du-gerant.html">Lire le mot du Gérant</a></div></div>`;
+// Lettre complète de la page dédiée.
+const motComplet = () => `<div class="mot mot-full">${portrait()}<article class="letter"><p class="salut">Chers clients et partenaires,</p>${MOT.map((p) => `<p>${p}</p>`).join("")}<p>Je vous remercie pour votre confiance.</p><p class="sign">AUDICCOM, la clef pour votre performance !</p><div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-line" href="a-propos.html">Découvrir le cabinet</a></div></article></div>`;
+
 const ga = () => C.analytics.ga4
   ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${C.analytics.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config','${C.analytics.ga4}',{anonymize_ip:true});</script>`
   : "";
+// Pied de page : identité, trois listes de liens, coordonnées, mentions.
+const pied = () => {
+  const liens = (titre, items) => `<nav class="foot-col" aria-label="${titre}"><h2>${titre}</h2><ul>${items.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
+  // petite icône devant chaque coordonnée
+  const ico = (p) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const lieu = ico('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>');
+  const fixe = ico('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>');
+  const mail = ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>');
+  return `<footer class="foot"><div class="wrap fgrid">
+<div class="foot-id"><a class="logo light" href="index.html"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
+<p>Audit, conseil, formation et commerce. Cabinet habilité par le FDFP.</p></div>
+${liens("Services", [["formation.html", "Formation"], ["audit.html", "Audit"], ["conseil-organisation.html", "Conseil &amp; organisation"], ["commerce.html", "Commerce"]])}
+${liens("Formations", [["formation-management-qualite.html", "Management de la qualité"], ["formation-ressources-humaines.html", "Ressources humaines"], ["formation-gestion-de-projet.html", "Gestion de projet"], ["financement-fdfp.html", "Financement FDFP"]])}
+${liens("Le cabinet", [["a-propos.html", "À propos"], ["mot-du-gerant.html", "Mot du Gérant"], ["partenaires-evenements.html", "Partenaires &amp; événements"], ["contact.html", "Contact"]])}
+<div class="foot-col"><h2>Contact</h2><address><p>${lieu}<span>${C.adresse}<br>${C.bp}</span></p><p>${fixe}<a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></p><p>${mail}<a href="mailto:${C.email}">${C.email}</a></p></address></div>
+</div><div class="wrap legal"><span>© ${new Date().getFullYear()} ${C.nom} Sarl</span><a href="mentions-legales.html">Mentions légales et confidentialité</a>${C.enLigne ? "" : "<span>Maquette de proposition – coordonnées et contenus à valider.</span>"}</div></footer>`;
+};
+
+// Données structurées (référencement) de l'organisation.
 const ldOrg = () => JSON.stringify({
   "@context": "https://schema.org", "@type": "ProfessionalService", name: C.nom + " Sarl", slogan: C.slogan,
   url: C.url, logo: C.url + "/assets/logo.jpg",
@@ -105,47 +193,50 @@ const ldOrg = () => JSON.stringify({
   areaServed: "CI", ...(telOk ? { telephone: C.tel, email: C.email } : {}),
 });
 
+// Assemble une page complète (en-tête, menu, contenu, pied) et l'écrit, en français ou en anglais.
 function page(file, title, desc, body, active) {
+  const en = LANG === "en";
+  const slug = file === "index.html" ? "" : file;
   const nav = NAV.map(([h, t, sub]) =>
     sub
-      ? `<li class="has-sub${active && (active.startsWith("formation") || sub.some(([sh]) => sh === active)) ? " on" : ""}"><a href="${h}">${t}</a><button class="sub-btn" aria-label="Ouvrir le sous-menu ${t}" aria-expanded="false">▾</button><ul class="sub">${sub.map(([sh, st]) => `<li><a href="${sh}">${st}</a></li>`).join("")}</ul></li>`
+      ? `<li class="has-sub${active && ((h.startsWith("index") && active.startsWith("formation")) || sub.some(([sh]) => sh === active)) ? " on" : ""}"><a href="${h}">${t}</a><button class="sub-btn" aria-label="Ouvrir le sous-menu ${t}" aria-expanded="false">▾</button><ul class="sub">${sub.map(([sh, st]) => `<li><a href="${sh}">${st}</a></li>`).join("")}</ul></li>`
       : `<li${active === h ? ' class="on"' : ""}><a href="${h}">${t}</a></li>`
   ).join("");
   const html = `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${en ? "en" : "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} | ${C.nom}</title><meta name="description" content="${desc}">
 <meta name="robots" content="${C.enLigne ? "index,follow" : "noindex,nofollow"}"><meta name="theme-color" content="#0f2a4a">
-<link rel="canonical" href="${C.url}/${file === "index.html" ? "" : file}">
-<meta property="og:type" content="website"><meta property="og:locale" content="fr_CI"><meta property="og:site_name" content="${C.nom}"><meta property="og:title" content="${title} | ${C.nom}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${C.url}/${file === "index.html" ? "" : file}"><meta property="og:image" content="${C.url}/assets/logo.jpg">
+<link rel="canonical" href="${C.url}/${en ? "en/" : ""}${slug}"><link rel="alternate" hreflang="fr" href="${C.url}/${slug}"><link rel="alternate" hreflang="en" href="${C.url}/en/${slug}"><link rel="alternate" hreflang="x-default" href="${C.url}/${slug}">
+<meta property="og:type" content="website"><meta property="og:locale" content="${en ? "en_US" : "fr_CI"}"><meta property="og:site_name" content="${C.nom}"><meta property="og:title" content="${title} | ${C.nom}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${C.url}/${en ? "en/" : ""}${slug}"><meta property="og:image" content="${C.url}/assets/logo.jpg">
 <link rel="icon" href="assets/logo.jpg"><link rel="apple-touch-icon" href="assets/logo.jpg"><link rel="stylesheet" href="assets/style.css">${ga()}${file === "index.html" ? `<script type="application/ld+json">${ldOrg()}</script>` : ""}</head><body data-acc="${(file.match(/^(audit|conseil|formation|commerce)/) || [, ""])[1]}">
 <a class="skip" href="#contenu">Aller au contenu</a>
 <div class="top"><div class="wrap"><span>${C.adresse}</span><span><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a> · <a href="mailto:${C.email}">${C.email}</a></span></div></div>
 <header class="bar"><div class="wrap">
 <a class="logo" href="index.html" aria-label="${C.nom} – accueil"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
 <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-<nav class="nav" id="menu" aria-label="Navigation principale"><ul>${nav}</ul><a class="btn btn-gold btn-sm" href="contact.html">Demander un devis</a></nav>
+<nav class="nav" id="menu" aria-label="Navigation principale"><ul>${nav}</ul><a class="btn btn-gold btn-sm" href="contact.html">Demander un devis</a><a class="lang" href="${en ? "../" : "en/"}${file}" lang="${en ? "fr" : "en"}" hreflang="${en ? "fr" : "en"}" aria-label="${en ? "Français" : "English"}">${en ? "FR" : "EN"}</a></nav>
 </div></header>
 <main id="contenu">${body}</main>
-<footer class="foot"><div class="wrap fgrid">
-<div><a class="logo light" href="index.html"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
-<p>Audit, conseil, formation et commerce. Cabinet habilité par le FDFP.</p></div>
-<div><h4>Services</h4><ul><li><a href="formation.html">Formation</a></li><li><a href="audit.html">Audit</a></li><li><a href="conseil-organisation.html">Conseil &amp; organisation</a></li><li><a href="commerce.html">Commerce</a></li><li><a href="financement-fdfp.html">Financement FDFP</a></li><li><a href="partenaires-evenements.html">Partenaires &amp; événements</a></li><li><a href="a-propos.html">À propos</a></li></ul></div>
-<div><h4>Formations</h4><ul><li><a href="formation-management-qualite.html">Management de la qualité</a></li><li><a href="formation-ressources-humaines.html">Ressources humaines</a></li><li><a href="formation-gestion-de-projet.html">Gestion de projet</a></li></ul></div>
-<div><h4>Contact</h4><ul><li>${C.adresse}</li><li>${C.bp}</li><li><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></li><li><a href="mailto:${C.email}">${C.email}</a></li></ul></div>
-</div><div class="wrap legal">© ${new Date().getFullYear()} ${C.nom} Sarl · <a href="mentions-legales.html">Mentions légales et confidentialité</a> · <a href="contact.html">Contact</a>${C.enLigne ? "" : " · Maquette de proposition – coordonnées et contenus à valider."}</div></footer>
-<a class="wa" href="https://wa.me/${digits(C.whatsapp)}?text=${encodeURIComponent("Bonjour AUDICCOM, je souhaite un renseignement.")}" rel="noopener" target="_blank" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1.1-1.4-1.9-1-.9.7a3.6 3.6 0 0 1-1.7-1.7l.7-.9-1-1.9z"/></svg><span>WhatsApp</span></a>
-<script src="assets/app.js"></script></body></html>`;
-  writeFileSync(`${OUT}/${file}`, html);
+${pied()}
+<a class="wa" href="https://wa.me/${digits(C.whatsapp)}?text=${encodeURIComponent(en ? "Hello AUDICCOM, I would like some information." : "Bonjour AUDICCOM, je souhaite un renseignement.")}" rel="noopener" target="_blank" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1.1-1.4-1.9-1-.9.7a3.6 3.6 0 0 1-1.7-1.7l.7-.9-1-1.9z"/></svg><span>WhatsApp</span></a>
+<script src="assets/app.js"></script>${file === "index.html" ? `<script src="assets/hero3d-boot.js" data-base="${en ? "../" : ""}" defer></script>` : ""}</body></html>`;
+  const dir = en ? `${OUT}/en` : OUT;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/${file}`, en ? translateHtml(html).replace(/(href|src)="assets\//g, '$1="../assets/') : html);
 }
 
+function buildPages() {
 // ---------- ACCUEIL ----------
 page("index.html", "Cabinet de formation, audit et conseil à Abidjan",
   "AUDICCOM, cabinet de formation, d'audit et de conseil en organisation et management à Abidjan, habilité par le FDFP.",
+  // Ordre pensé pour le visiteur (voir le document « Choix de présentation ») :
+  // promesse, preuves, besoin, offre de formation, financement et méthode, confiance, contact.
   heroCarousel()
-  + section("Quatre métiers, un seul interlocuteur", cards([
+  + reperes()
+  + section("De quoi avez-vous besoin ?", cards([
+    ["Formation", "Qualité, ressources humaines, gestion de projet : des sessions pratiques pour vos équipes, en inter ou en intra-entreprise.", "formation.html", "formation"],
     ["Audit", "Un regard indépendant sur votre organisation, vos processus et vos pratiques, avec des recommandations applicables.", "audit.html", "audit"],
     ["Conseil & organisation", "Diagnostic, structuration, procédures, pilotage : nous vous accompagnons jusqu'à la mise en œuvre.", "conseil-organisation.html", "conseil"],
-    ["Formation", "Qualité, ressources humaines, gestion de projet : des sessions pratiques pour vos équipes, en inter ou en intra-entreprise.", "formation.html", "formation"],
     ["Commerce", "Développement commercial, structuration de l'offre et appui à la vente pour accélérer votre activité.", "commerce.html", "commerce"],
   ], 4), "", "Nos services", "services")
   + section("Nos domaines de formation", cards([
@@ -156,17 +247,13 @@ page("index.html", "Cabinet de formation, audit et conseil à Abidjan",
   + section("", split(
     `<p class="kicker">Financement</p><h2>Vos formations peuvent être prises en charge</h2><p>AUDICCOM est habilité par le Fonds de Développement de la Formation Professionnelle (FDFP). Certains de nos clients bénéficient ainsi d'un financement complémentaire pour la formation de leurs agents.</p><a class="btn btn-navy" href="financement-fdfp.html">Comprendre le financement FDFP</a>`,
     side("Notre méthode", ul(["Écoute et cadrage de votre besoin", "Proposition claire : périmètre, durée, coût", "Intervention par des consultants-formateurs", "Évaluation et suivi après mission"]))))
-  + section("Pourquoi choisir AUDICCOM", cards([
-    ["Pragmatisme", "Des outils et méthodes que vos équipes peuvent appliquer dès le lendemain.", "", "check"],
-    ["Sur mesure", "Chaque mission est adaptée à votre secteur, votre taille et votre contexte.", "", "check"],
-    ["Un cabinet habilité", "Habilitation FDFP et accompagnement dans vos démarches de financement.", "", "check"],
-  ]), "alt")
+  + section("", motExtrait(), "alt mot-sec", "", "mot-du-gerant")
   + cta(), "index.html");
 
 // ---------- FORMATION (hub) ----------
 page("formation.html", "Formations professionnelles",
   "Formations en management de la qualité, gestion des ressources humaines et gestion de projet à Abidjan. Inter et intra-entreprise, cabinet habilité FDFP.",
-  hero("Formation", "Des formations qui changent les pratiques", "Sessions courtes et concrètes, animées par des consultants-formateurs, pour monter vos équipes en compétence.", crumbs([null, "Formation"]))
+  hero("Formation", "Des formations qui changent les pratiques", "Sessions courtes et concrètes, animées par des consultants-formateurs, pour monter vos équipes en compétence.", crumbs([null, "Formation"]), "", "formation")
   + section("Nos trois domaines", cards([
     ["Management de la qualité", "Comprendre et déployer un système qualité, conduire des audits internes, animer l'amélioration continue.", "formation-management-qualite.html", "check"],
     ["Gestion des ressources humaines", "Maîtriser les fondamentaux RH, du recrutement à la paie, en passant par le droit du travail.", "formation-ressources-humaines.html", "users"],
@@ -185,7 +272,7 @@ page("formation.html", "Formations professionnelles",
 // ---------- FORMATIONS détaillées ----------
 const formation = (file, titre, desc, accroche, publics, objectifs, modules, faqs) =>
   page(file, titre, desc,
-    hero("Formation", titre, accroche, crumbs(["formation.html", "Formation"], [null, titre]))
+    hero("Formation", titre, accroche, crumbs(["formation.html", "Formation"], [null, titre]), "", "formation")
     + section("", split(
       `<h2>Objectifs</h2>${ul(objectifs)}<h2>Programme (exemples de modules)</h2><div class="mods">${modules.map(([t, d]) => `<div class="mod"><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>`,
       side("En bref", `<dl><dt>Public</dt><dd>${publics}</dd><dt>Formats</dt><dd>Inter ou intra-entreprise</dd><dt>Méthode</dt><dd>Apports, cas pratiques, échanges</dd><dt>Durée</dt><dd>À définir selon le besoin</dd></dl><a class="btn btn-gold btn-block" href="contact.html?service=${encodeURIComponent("Formation – " + titre)}#devis">Demander le programme</a>`) + fdfpNote))
@@ -219,7 +306,7 @@ formation("formation-gestion-de-projet.html", "Gestion de projet",
 // ---------- AUDIT ----------
 page("audit.html", "Audit organisationnel et opérationnel",
   "Audit d'organisation, de processus et de pratiques à Abidjan : diagnostic indépendant et recommandations applicables.",
-  hero("Audit", "Un regard indépendant sur votre organisation", "Nous évaluons vos processus, vos pratiques et vos risques, et vous remettons des recommandations claires et priorisées.", crumbs([null, "Audit"]))
+  hero("Audit", "Un regard indépendant sur votre organisation", "Nous évaluons vos processus, vos pratiques et vos risques, et vous remettons des recommandations claires et priorisées.", crumbs([null, "Audit"]), "", "audit")
   + section("", split(
     `<h2>Ce que nous auditons</h2>${cards([["Organisation & gouvernance", "Structure, rôles, délégations, circuits de décision."], ["Processus & procédures", "Fonctionnement réel, écarts, points de blocage."], ["Ressources humaines", "Pratiques RH, dossiers du personnel, conformité."], ["Système qualité", "Audit interne, conformité aux exigences, plans d'action."]], 2)}`,
     side("Livrables", ul(["Rapport d'audit synthétique", "Constats classés par niveau de risque", "Plan d'actions priorisé", "Restitution à la direction"])) + side("Pour qui ?", `<p>Entreprises, associations, ONG et institutions qui veulent mesurer leurs pratiques ou se préparer à un contrôle.</p>`)))
@@ -230,7 +317,7 @@ page("audit.html", "Audit organisationnel et opérationnel",
 // ---------- CONSEIL ----------
 page("conseil-organisation.html", "Conseil en organisation et management",
   "Conseil en organisation et management à Abidjan : diagnostic, structuration, procédures, tableaux de bord.",
-  hero("Conseil & organisation", "Structurer pour mieux piloter", "Nous vous aidons à clarifier votre organisation, formaliser vos méthodes et installer un pilotage simple.", crumbs([null, "Conseil & organisation"]))
+  hero("Conseil & organisation", "Structurer pour mieux piloter", "Nous vous aidons à clarifier votre organisation, formaliser vos méthodes et installer un pilotage simple.", crumbs([null, "Conseil & organisation"]), "", "conseil")
   + section("", split(
     `<h2>Nos accompagnements</h2>${cards([["Diagnostic organisationnel", "État des lieux, forces, dysfonctionnements, priorités."], ["Organigramme & fiches de poste", "Rôles, responsabilités, circuits de décision."], ["Procédures & manuel", "Formalisation des processus clés."], ["Tableaux de bord", "Indicateurs et rituels de pilotage."], ["Démarche qualité", "Préparation et suivi d'un système de management de la qualité."], ["Accompagnement du changement", "Communication, formation, appropriation par les équipes."]], 2)}`,
     side("Ce que vous obtenez", ul(["Une organisation lisible", "Des procédures utilisables", "Des équipes alignées", "Un pilotage par les chiffres"])) + side("Pour qui ?", `<p>Dirigeants de PME, directions générales, associations, ONG et structures en croissance.</p>`)))
@@ -241,7 +328,7 @@ page("conseil-organisation.html", "Conseil en organisation et management",
 // ---------- COMMERCE ---------- (contenu provisoire : le logo affiche « Commerce », périmètre exact à confirmer)
 page("commerce.html", "Commerce et développement commercial",
   "AUDICCOM Commerce à Abidjan : structuration de l'offre commerciale, appui à la vente et développement de l'activité.",
-  hero("Commerce", "Développer votre activité commerciale", "Structurer votre offre, outiller vos équipes de vente et suivre vos résultats pour gagner de nouveaux clients.", crumbs([null, "Commerce"]))
+  hero("Commerce", "Développer votre activité commerciale", "Structurer votre offre, outiller vos équipes de vente et suivre vos résultats pour gagner de nouveaux clients.", crumbs([null, "Commerce"]), "", "commerce")
   + section("", split(
     `<h2>Nos appuis</h2>${cards([["Stratégie commerciale", "Cibles, positionnement, offre et politique de prix."], ["Organisation de la vente", "Processus de prospection, suivi des clients, objectifs."], ["Outils et tableaux de bord", "Fichier clients, suivi des ventes, indicateurs."], ["Formation des équipes", "Techniques de vente, relation client, négociation.", "formation.html"]], 2)}`,
     side("Pour qui ?", `<p>Commerçants, PME, distributeurs, start-ups et structures qui souhaitent structurer et développer leurs ventes.</p>`) + side("Ce que vous obtenez", ul(["Une offre claire", "Une équipe de vente outillée", "Un suivi chiffré des résultats"]))))
@@ -252,7 +339,7 @@ page("commerce.html", "Commerce et développement commercial",
 // ---------- FDFP ----------
 page("financement-fdfp.html", "Financement de la formation (FDFP)",
   "AUDICCOM est habilité par le FDFP : comprendre comment financer la formation de vos agents.",
-  hero("Financement", "Faire financer vos formations par le FDFP", "AUDICCOM est habilité par le Fonds de Développement de la Formation Professionnelle. Certains de nos clients bénéficient ainsi d'un financement complémentaire pour former leurs agents.", crumbs([null, "Financement FDFP"]))
+  hero("Financement", "Faire financer vos formations par le FDFP", "AUDICCOM est habilité par le Fonds de Développement de la Formation Professionnelle. Certains de nos clients bénéficient ainsi d'un financement complémentaire pour former leurs agents.", crumbs([null, "Financement FDFP"]), "", "fdfp")
   + section("En 4 étapes", steps([["Identifier le besoin", "Nous définissons avec vous les formations utiles."], ["Préparer le dossier", "Nous vous aidons à préparer les pièces et le plan de formation."], ["Réaliser la formation", "La session est animée par nos consultants-formateurs."], ["Bilan et justificatifs", "Attestations et documents nécessaires au suivi du financement."]]))
   + section("Bon à savoir", split(
     `<p>Les conditions de prise en charge (entreprise contributrice, délais de dépôt, taux) sont fixées par le FDFP et peuvent évoluer. Nous vous accompagnons pour vérifier votre situation avant l'inscription.</p>`,
@@ -265,7 +352,7 @@ page("financement-fdfp.html", "Financement de la formation (FDFP)",
 const slot = (n) => `<div class="slot"><span>Logo partenaire ${n}</span><small>À fournir</small></div>`;
 page("partenaires-evenements.html", "Partenaires, séances de formation et événements",
   "Les partenaires d'AUDICCOM, le calendrier des séances de formation et les événements à venir à Abidjan.",
-  hero("Partenaires & événements", "Un réseau, des séances, des rendez-vous", "Retrouvez ici nos partenaires, les prochaines séances de formation et les événements sur lesquels nous communiquons.", crumbs([null, "Partenaires & événements"]))
+  hero("Partenaires & événements", "Un réseau, des séances, des rendez-vous", "Retrouvez ici nos partenaires, les prochaines séances de formation et les événements sur lesquels nous communiquons.", crumbs([null, "Partenaires & événements"]), "", "calendar")
   + section("Nos partenaires", `<p class="intro">Institutions, entreprises et organismes avec lesquels nous travaillons. <em>Liste et logos à fournir par le cabinet.</em></p>
 <div class="slots"><div class="slot real"><b>FDFP</b><small>Fonds de Développement de la Formation Professionnelle – habilitation du cabinet</small><a class="more" href="financement-fdfp.html">Financement →</a></div>${[1, 2, 3].map(slot).join("")}</div>`, "", "Réseau")
   + section("Séances de formation", `<p class="intro">Calendrier des sessions inter-entreprises. <em>Exemples de présentation : dates, lieux et tarifs à renseigner.</em></p>
@@ -277,7 +364,7 @@ page("partenaires-evenements.html", "Partenaires, séances de formation et évé
 <p class="note">Formations aussi disponibles en intra-entreprise, sur demande. Prise en charge possible via le <a href="financement-fdfp.html">FDFP</a>.</p>`, "alt", "Calendrier")
   + section("Événements", cards([
     ["Petits-déjeuners et conférences", "Rencontres thématiques avec dirigeants et responsables RH, qualité ou commercial.", "", "mic"],
-    ["Webinaires", "Sessions courtes en ligne pour présenter une méthode ou un outil.", "", "calendar"],
+    ["Webinaires", "Sessions courtes en ligne pour présenter une méthode ou un outil.", "", "web"],
     ["Salons et forums", "Présence du cabinet sur des événements professionnels à Abidjan.", "", "handshake"],
     ["Remises d'attestations", "Clôture de sessions et valorisation des participants.", "", "formation"],
   ], 4) + `<p class="note">Aucun événement n'est annoncé pour l'instant. <em>Cette zone accueillera les prochaines dates, avec affiche et lien d'inscription.</em></p>`, "", "À venir")
@@ -289,17 +376,25 @@ page("partenaires-evenements.html", "Partenaires, séances de formation et évé
 // ---------- À PROPOS ----------
 page("a-propos.html", "À propos du cabinet",
   "AUDICCOM : cabinet de formation, d'audit et de conseil en organisation et management à Abidjan.",
-  hero("À propos", "Un cabinet à taille humaine, tourné vers vos résultats", "AUDICCOM est un cabinet de formation, d'audit et de conseil en organisation et management, établi à Cocody, Abidjan.", crumbs([null, "À propos"]))
+  hero("À propos", "Un cabinet à taille humaine, tourné vers vos résultats", "AUDICCOM est un cabinet de formation, d'audit et de conseil en organisation et management, établi à Cocody, Abidjan.", crumbs([null, "À propos"]), "", "cible")
   + section("", split(
     `<h2>Notre mission</h2><p>Aider les organisations à mieux fonctionner : des équipes formées, des processus clairs, un pilotage fiable. Notre slogan résume notre ambition : être la clef de votre performance.</p><h2>Nos valeurs</h2>${ul(["Rigueur et indépendance", "Pragmatisme et sens du concret", "Confidentialité", "Transfert de compétences vers vos équipes"])}`,
     side("En bref", `<dl><dt>Métiers</dt><dd>Formation, audit, conseil</dd><dt>Habilitation</dt><dd>FDFP</dd><dt>Siège</dt><dd>${C.adresse}</dd></dl>`)))
   + section("L'équipe", `<p>Présentez ici les dirigeants et consultants-formateurs (photo, fonction, domaine d'expertise). <em>Section à compléter avec le cabinet.</em></p>`, "alt")
+  + section("Nous trouver", carte(), "", "Accès", "carte")
   + cta(), "a-propos.html");
+
+// ---------- MOT DU GÉRANT ----------
+page("mot-du-gerant.html", "Mot du Gérant",
+  "Le mot du Gérant d'AUDICCOM Sarl : parcours, engagement et accompagnement des organisations à Abidjan.",
+  hero("Le cabinet", "Mot du Gérant", "Un parcours de direction, de conseil et de formation au service de votre performance.", crumbs(["a-propos.html", "À propos"], [null, "Mot du Gérant"]))
+  + section("", motComplet())
+  + cta(), "mot-du-gerant.html");
 
 // ---------- CONTACT ----------
 page("contact.html", "Contact et demande de devis",
   "Contactez AUDICCOM à Abidjan pour une formation, un audit ou une mission de conseil.",
-  hero("Contact", "Parlons de votre projet", "Décrivez votre besoin : nous revenons vers vous rapidement avec une première orientation.", crumbs([null, "Contact"]))
+  hero("Contact", "Parlons de votre projet", "Décrivez votre besoin : nous revenons vers vous rapidement avec une première orientation.", crumbs([null, "Contact"]), "", "megaphone")
   + section("", split(
     `<form class="form" id="devis" data-to="${C.email}" novalidate>
 <label>Nom et prénom *<input name="nom" required autocomplete="name"></label>
@@ -313,171 +408,6 @@ page("contact.html", "Contact et demande de devis",
     side("Coordonnées", `<dl><dt>Adresse</dt><dd>${C.adresse}<br>${C.bp}</dd><dt>Téléphone</dt><dd><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></dd><dt>Email</dt><dd><a href="mailto:${C.email}">${C.email}</a></dd></dl><a class="btn btn-navy btn-block" href="https://wa.me/${digits(C.whatsapp)}" rel="noopener" target="_blank">Écrire sur WhatsApp</a>`)))
   , "contact.html");
 
-// ---------- CSS ----------
-writeFileSync(`${OUT}/assets/style.css`, `
-:root{--navy:#0f2a4a;--navy2:#173a63;--gold:#e3c100;--gold2:#7d6a00;--blue:#5b9cd4;--blue2:#2f6fb0;--green:#abcf8f;--green2:#3d7a2b;--acc:var(--gold);--acct:var(--gold2);--bg:#f5f7fb;--ink:#1b2430;--mut:#5b6677;--line:#dde3ec;--card:#fff;--r:14px}
-@media (prefers-color-scheme:dark){:root{--gold2:#e3c100;--blue2:#7db4e6;--green2:#abcf8f;--bg:#0c1522;--ink:#e8edf5;--mut:#a3afc0;--line:#25344a;--card:#12202f}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-a{color:inherit}img{max-width:100%}
-.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
-.top{background:var(--navy);color:#cfd9e8;font-size:13px}.top .wrap{display:flex;justify-content:space-between;gap:12px;padding:7px 20px;flex-wrap:wrap}.top a{text-decoration:none}
-.bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
-.nav .btn{white-space:nowrap}.nav{flex:none}
-.logo img{width:52px;height:52px;border-radius:50%;background:#fff;display:block}
-.logo.light img{box-shadow:0 0 0 3px rgba(255,255,255,.15)}
-body[data-acc=audit]{--acc:var(--gold);--acct:var(--gold2)}
-body[data-acc=conseil]{--acc:var(--blue);--acct:var(--blue2)}
-body[data-acc=formation]{--acc:#3f86c8;--acct:var(--blue2)}
-body[data-acc=commerce]{--acc:var(--green);--acct:var(--green2)}
-.hero{border-bottom:6px solid var(--acc)}
-.hero .kicker{color:var(--acc)}.sec .kicker{color:var(--acct)}
-.check li:before{color:var(--acct)}.mod{border-left-color:var(--acc)}
-.card.k-audit{--acct:var(--gold2)}.card.k-conseil{--acct:var(--blue2)}.card.k-formation{--acct:var(--blue2)}.card.k-commerce{--acct:var(--green2)}
-.quad{display:flex;gap:6px;margin-top:22px}.quad i{height:6px;flex:1;border-radius:4px}
-.herologo{width:min(240px,60vw);height:auto;border-radius:50%;background:#fff;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-.hero.home .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
-@media (max-width:900px){.hero.home .wrap{grid-template-columns:1fr}.herologo{display:none}}
-.g4{grid-template-columns:repeat(4,1fr)}
-.logo b{display:block;letter-spacing:.06em;line-height:1.1}.logo small{display:block;font-size:11px;color:var(--mut)}
-.logo.light b{color:#fff}.logo.light small{color:#9fb0c8}
-.nav{display:flex;align-items:center;gap:18px}.nav ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
-.nav li{position:relative}.nav li>a{display:block;padding:10px 10px;border-radius:8px;text-decoration:none;font-weight:500;font-size:15px}
-.nav li>a:hover,.nav li.on>a{background:var(--bg);color:var(--navy2)}
-@media (prefers-color-scheme:dark){.nav li.on>a,.nav li>a:hover{color:var(--gold)}}
-.sub-btn{display:none}.nav .sub{display:none;flex-direction:column;gap:0;position:absolute;left:0;top:100%;min-width:260px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;list-style:none;margin:0;box-shadow:0 12px 30px rgba(0,0,0,.12)}
-.nav .has-sub:hover .sub,.nav .has-sub:focus-within .sub{display:flex}.sub a{display:block;padding:9px 12px;border-radius:8px;text-decoration:none;font-size:14.5px;white-space:nowrap}.sub a:hover{background:var(--bg)}
-.logo small{white-space:nowrap}.nav li>a{white-space:nowrap}
-.burger{display:none;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--ink);line-height:0}
-.btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:600;text-decoration:none;border:2px solid transparent;cursor:pointer;font:inherit;font-weight:600}
-.btn-gold{background:var(--gold);color:#1b1500}.btn-gold:hover{background:#f0ce00}
-.btn-navy{background:var(--navy);color:#fff}.btn-navy:hover{background:var(--navy2)}
-.btn-ghost{border-color:rgba(255,255,255,.5);color:#fff}.btn-ghost:hover{background:rgba(255,255,255,.12)}
-.btn-sm{padding:9px 16px;font-size:14px}.btn-block{display:block;text-align:center;margin-top:14px}
-.hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:56px 0 60px}
-.hero.home{padding:86px 0 80px;background:radial-gradient(900px 400px at 85% 10%,rgba(227,193,0,.2),transparent),linear-gradient(135deg,var(--navy),var(--navy2))}
-.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.12;margin:8px 0 14px;max-width:820px}.hero h1 em{font-style:normal;color:var(--gold)}
-.lead{font-size:clamp(17px,2vw,20px);color:#d5deeb;max-width:720px;margin:0}
-.kicker{margin:0;text-transform:uppercase;letter-spacing:.14em;font-size:12.5px;font-weight:700;color:var(--gold)}
-.sec .kicker{color:var(--gold2)}
-.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 8px}
-.badges{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0;margin:26px 0 0}.badges li{padding:6px 14px;border:1px solid rgba(255,255,255,.28);border-radius:99px;font-size:14px;color:#e4ebf5}
-.crumbs{font-size:13.5px;color:#a9b9d0;margin-bottom:14px}.crumbs a{color:#cfd9e8}
-.sec{padding:60px 0}.sec.alt{background:var(--card);border-block:1px solid var(--line)}
-.sec h2{font-size:clamp(24px,3vw,34px);line-height:1.2;margin:0 0 24px}.sec h2:not(:first-child){margin-top:36px}
-.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
-.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;text-decoration:none}
-.alt .card{background:var(--bg)}
-a.card{transition:transform .15s,box-shadow .15s}a.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,42,74,.14)}
-.card h3{margin:0 0 8px;font-size:19px}.card p{margin:0;color:var(--mut);font-size:15.5px}.ico{display:block;margin-bottom:12px;color:var(--acct,var(--gold2))}.ico svg{display:block}
-.intro{max-width:70ch;color:var(--mut);margin:0 0 20px}.note{color:var(--mut);margin:16px 0 0;font-size:15px}
-.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
-.slot{border:2px dashed var(--line);border-radius:var(--r);min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:14px;color:var(--mut);background:var(--card);font-size:14px}
-.slot.real{border:1px solid var(--line);color:var(--ink)}.slot.real b{font-size:22px}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
-.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--gold);color:#1b1500;padding:10px 16px;border-radius:8px;font-weight:700}.skip:focus{left:8px}
-a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
-.hero a:focus-visible,.cta a:focus-visible,.foot a:focus-visible,.top a:focus-visible{outline-color:var(--gold)}
-.cons{display:flex!important;gap:10px!important;align-items:flex-start;font-weight:400!important}.cons input{margin-top:4px;width:18px;height:18px}
-.wa{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:8px;background:#1f8f4a;color:#fff;padding:12px 16px;border-radius:99px;text-decoration:none;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3)}.wa:hover{background:#187a3e}
-@media (max-width:560px){.wa span{display:none}.wa{padding:14px}}
-@media print{.bar,.top,.wa,.cta,.burger{display:none}.hero{background:none;color:#000}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-.hero.home.car{padding:56px 0 34px}.hero.home.car .wrap{display:block}
-.car-view{overflow:hidden}.car-view:focus-visible{outline-offset:6px}
-.car-track{display:flex;transition:transform .5s ease}
-.car-slide{flex:0 0 100%;min-width:0;min-height:340px;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;--sc:var(--gold)}
-.car-slide .kicker{color:var(--sc)}
-.car-slide[data-acc=audit]{--sc:var(--gold)}.car-slide[data-acc=conseil]{--sc:var(--blue)}.car-slide[data-acc=formation]{--sc:#6aa9e0}.car-slide[data-acc=commerce]{--sc:var(--green)}.car-slide[data-acc=fdfp],.car-slide[data-acc=agenda]{--sc:#fff}
-.hero .h1{font-size:clamp(30px,5vw,52px);line-height:1.12;margin:8px 0 14px;max-width:820px}
-.bigico{display:grid;place-items:center;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid var(--sc);color:var(--sc)}.bigico svg{width:88px;height:88px}
-.car-ctl{display:flex;align-items:center;gap:14px;margin-top:22px}
-.car-ctl button{border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:50%;width:40px;height:40px;font-size:22px;line-height:1;cursor:pointer}.car-ctl button:hover{background:rgba(255,255,255,.14)}
-.car-dots{display:flex;gap:8px}.car-dots button{width:12px;height:12px;padding:0;background:rgba(255,255,255,.35);border:0}.car-dots button[aria-current=true]{background:var(--gold);width:28px;border-radius:99px}
-.car-play{font-size:12px!important}
-@media (max-width:900px){.car-slide{grid-template-columns:1fr;min-height:0}.bigico{display:none}}
-@media (max-width:560px){.hero.home.car{padding:40px 0 26px}}
-.cons-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;max-width:720px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;box-shadow:0 12px 36px rgba(0,0,0,.25)}.cons-bar p{margin:0;font-size:14.5px;flex:1 1 280px}.cons-bar a{color:var(--blue2)}
-.btn-line{border-color:var(--line);color:var(--ink);background:transparent}.btn-line:hover{border-color:var(--blue2)}
-.sessions{border-collapse:collapse;width:100%;min-width:620px}.sessions th,.sessions td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}.sessions th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.sessions tr:last-child td{border-bottom:0}
-
-.more{display:inline-block;margin-top:14px;font-weight:600;color:var(--navy2);text-decoration:none}
-@media (prefers-color-scheme:dark){.more{color:var(--gold)}}
-.split{display:grid;grid-template-columns:1.6fr 1fr;gap:36px;align-items:start}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:18px}.alt .panel{background:var(--bg)}
-.panel h3{margin:0 0 10px}.panel.gold{border-color:var(--gold);background:rgba(227,193,0,.12)}
-dl{margin:0}dt{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-top:12px}dd{margin:2px 0 0}
-.check{list-style:none;padding:0;margin:0 0 18px}.check li{padding:6px 0 6px 28px;position:relative}.check li:before{content:"✓";position:absolute;left:0;color:var(--gold2);font-weight:800}
-.mods{display:grid;gap:12px}.mod{border-left:4px solid var(--gold);background:var(--card);border-radius:0 12px 12px 0;padding:14px 18px;border-block:1px solid var(--line);border-right:1px solid var(--line)}.mod h3{margin:0 0 4px;font-size:17px}.mod p{margin:0;color:var(--mut)}
-.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;position:relative}
-.alt .steps li{background:var(--bg)}
-.steps li:before{content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--gold);font-weight:700;margin-bottom:10px}
-.steps h3{margin:0 0 6px;font-size:17px}.steps p{margin:0;color:var(--mut);font-size:15px}
-.split .steps{grid-template-columns:1fr 1fr}
-.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}.alt .faq details{background:var(--bg)}
-.faq summary{cursor:pointer;font-weight:600}.faq p{margin:10px 0 0;color:var(--mut)}
-.cta{background:var(--navy);color:#fff;padding:46px 0}.cta .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.cta h2{margin:0 0 6px;font-size:28px}.cta p{margin:0;color:#c9d5e6;max-width:640px}
-.form{display:grid;gap:14px}.form label{display:grid;gap:6px;font-weight:600;font-size:14.5px}
-.form input,.form select,.form textarea{font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid var(--gold);border-color:transparent}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ok{color:#1c7a3b;font-weight:600}
-.foot{background:#0a1d34;color:#b6c3d6;padding-top:48px;font-size:14.5px}
-.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:30px}.foot h4{color:#fff;margin:0 0 10px}.foot ul{list-style:none;padding:0;margin:0}.foot li{padding:3px 0}.foot a{text-decoration:none}.foot a:hover{color:var(--gold)}
-.legal{border-top:1px solid #1d3354;margin-top:34px;padding:18px 20px;font-size:13px;color:#8b9db8}
-@media (max-width:900px){
- .g3,.g4,.steps{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr 1fr}
-}
-@media (max-width:1100px){
- .burger{display:block}
- .nav{display:none;position:absolute;left:0;right:0;top:68px;background:var(--card);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:12px 20px 20px;gap:10px}
- .nav.open{display:flex}.nav ul{flex-direction:column}
- .has-sub{display:flex;flex-wrap:wrap;align-items:center}.has-sub>a{flex:1}.sub-btn{display:block;background:none;border:0;font-size:18px;color:var(--ink);padding:8px 14px}
- .nav .sub{position:static;display:none;box-shadow:none;border:0;width:100%;padding:0 0 0 12px}.nav .has-sub:hover .sub,.nav .has-sub:focus-within .sub{display:none}.nav .has-sub.open .sub{display:flex}
-}
-@media (max-width:560px){.g3,.g4,.g2,.steps,.two,.split .steps,.fgrid{grid-template-columns:1fr}.sec{padding:44px 0}.top .wrap{justify-content:center;text-align:center}.hero.home{padding:60px 0}}
-`);
-
-// ---------- JS ----------
-writeFileSync(`${OUT}/assets/app.js`, `
-const b=document.querySelector('.burger'),n=document.querySelector('.nav');
-b&&b.addEventListener('click',()=>{const o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
-document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>{const o=x.parentElement.classList.toggle('open');x.setAttribute('aria-expanded',o)}));
-const cv=document.querySelector('.car');
-if(cv){const tr=cv.querySelector('.car-track'),sl=[...tr.children],dots=[...cv.querySelectorAll('.car-dots button')],pb=cv.querySelector('.car-play'),vw=cv.querySelector('.car-view');
-let i=0,t=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const go=n=>{i=(n+sl.length)%sl.length;tr.style.transform='translateX(-'+i*100+'%)';dots.forEach((d,k)=>k===i?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));sl.forEach((x,k)=>x.querySelectorAll('a').forEach(a=>a.tabIndex=k===i?0:-1))};
-const stop=()=>{clearInterval(t);t=null},start=()=>{stop();if(!paused)t=setInterval(()=>go(i+1),6000)};
-const setP=p=>{paused=p;pb.textContent=p?'▶':'❚❚';pb.setAttribute('aria-label',p?'Reprendre le défilement automatique':'Mettre en pause le défilement automatique');p?stop():start()};
-cv.querySelector('.car-prev').onclick=()=>{go(i-1);start()};cv.querySelector('.car-next').onclick=()=>{go(i+1);start()};
-dots.forEach((d,k)=>d.onclick=()=>{go(k);start()});pb.onclick=()=>setP(!paused);
-cv.addEventListener('mouseenter',stop);cv.addEventListener('mouseleave',start);cv.addEventListener('focusin',stop);cv.addEventListener('focusout',start);
-vw.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){go(i-1)}if(e.key==='ArrowRight'){go(i+1)}});
-let x0=null;vw.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});vw.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40){go(i+(dx<0?1:-1));start()}x0=null});
-setP(paused);go(0)}
-(function(){const g=window.gtag;if(!g)return;
-const ev=(n,p)=>{try{g('event',n,p||{})}catch(e){}};
-document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'',p={page:location.pathname};
-if(h.indexOf('wa.me')>-1)ev('whatsapp_click',p);
-else if(h.indexOf('tel:')===0)ev('phone_click',p);
-else if(h.indexOf('mailto:')===0)ev('email_click',p);
-else if(h.indexOf('contact.html')>-1){p.label=(a.textContent||'').trim().slice(0,40);ev('cta_devis_click',p)}});
-let c=null;try{c=localStorage.getItem('ac_consent')}catch(e){}
-const upd=()=>g('consent','update',{analytics_storage:'granted'});
-if(c==='yes')upd();
-else if(c!=='no'){const b=document.createElement('div');b.className='cons-bar';b.setAttribute('role','region');b.setAttribute('aria-label','Mesure d’audience');
-b.innerHTML='<p>Nous mesurons l’audience du site (pages vues, provenance) pour l’améliorer. <a href="mentions-legales.html">En savoir plus</a></p><div><button type="button" class="btn btn-gold btn-sm" data-v="yes">Accepter</button> <button type="button" class="btn btn-line btn-sm" data-v="no">Refuser</button></div>';
-b.addEventListener('click',e=>{const v=e.target.getAttribute&&e.target.getAttribute('data-v');if(!v)return;try{localStorage.setItem('ac_consent',v)}catch(x){}if(v==='yes')upd();b.remove()});
-document.body.appendChild(b)}})();
-const f=document.getElementById('devis');
-if(f){const q=new URLSearchParams(location.search).get('service');if(q){[...f.service.options].forEach(o=>{if(o.text===q)o.selected=true})}
-f.addEventListener('submit',e=>{e.preventDefault();if(!f.checkValidity()){f.reportValidity();return}
-const d=new FormData(f);const body='Nom : '+d.get('nom')+'\\nOrganisation : '+d.get('org')+'\\nTéléphone : '+d.get('tel')+'\\nEmail : '+d.get('email')+'\\nService : '+d.get('service')+'\\n\\n'+d.get('msg');
-if(window.gtag)gtag('event','generate_lead',{service:d.get('service')});f.querySelector('.ok').hidden=false;location.href='mailto:'+f.dataset.to+'?subject='+encodeURIComponent('Demande – '+d.get('service'))+'&body='+encodeURIComponent(body)})}
-`);
-
 // ---------- MENTIONS LÉGALES ---------- (champs [À COMPLÉTER] : informations juridiques à fournir par le cabinet)
 page("mentions-legales.html", "Mentions légales et confidentialité",
   "Mentions légales, protection des données personnelles et conditions d'utilisation du site AUDICCOM.",
@@ -487,6 +417,8 @@ page("mentions-legales.html", "Mentions légales et confidentialité",
 <h2>Hébergement</h2><p>[À COMPLÉTER : nom et adresse de l'hébergeur]</p>
 <h2>Données personnelles</h2><p>Les informations saisies dans le formulaire de contact (nom, organisation, téléphone, email, message) servent uniquement à répondre à votre demande. Elles ne sont ni vendues ni cédées. Conformément à la loi ivoirienne n° 2013-450 relative à la protection des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression en écrivant à ${C.email}. <em>[Texte à faire valider par le cabinet et, si besoin, par un conseil juridique ; déclaration auprès de l'ARTCI à vérifier.]</em></p>
 <h2>Cookies et mesure d'audience</h2><p>${C.analytics.ga4 ? "Ce site utilise Google Analytics pour mesurer son audience (pages consultées, provenance des visites, actions comme un clic sur WhatsApp ou l'envoi du formulaire). Les cookies de mesure ne sont déposés qu'avec votre accord, que vous pouvez refuser sans conséquence sur votre navigation. Les adresses IP sont anonymisées." : "Ce site n'utilise pas de cookies de suivi à ce jour. Si un outil de mesure d'audience est ajouté, cette page sera mise à jour."}</p>
+<h2>Carte</h2><p>Sur la page « À propos », la carte Google Maps ne se charge qu’après un clic sur « Afficher la carte ». Google peut alors déposer des cookies et recevoir votre adresse IP.</p>
+<h2>Animation 3D</h2><p>Sur grand écran, l'animation 3D de la page d'accueil charge la bibliothèque libre Three.js depuis le service cdnjs (Cloudflare). Le navigateur contacte ce service pour la récupérer ; aucune donnée personnelle n'est transmise par le site.</p>
 <h2>Propriété intellectuelle</h2><p>Les textes, logos et visuels du site sont la propriété d'${C.nom} sauf mention contraire. Toute reproduction sans autorisation est interdite.</p>`,
     side("Une question ?", `<p>Pour exercer vos droits ou obtenir une précision sur ces informations :</p><a class="btn btn-gold btn-sm" href="contact.html">Nous contacter</a>`))), "mentions-legales.html");
 
@@ -494,12 +426,29 @@ page("mentions-legales.html", "Mentions légales et confidentialité",
 page("404.html", "Page introuvable", "Cette page n'existe pas ou a été déplacée.",
   hero("Erreur 404", "Cette page est introuvable", "Le lien est peut-être ancien ou mal saisi. Retrouvez nos services depuis l'accueil.", "", `<div class="actions"><a class="btn btn-gold" href="index.html">Retour à l'accueil</a><a class="btn btn-ghost" href="contact.html">Nous contacter</a></div>`), "");
 
+}
+
+for (const lang of ["fr", "en"]) { LANG = lang; buildPages(); }
+LANG = "fr";
+
+// ---------- CSS, JS ET PHOTO ----------
+// Les sources se modifient dans src/ ; le build les recopie dans site/assets/.
+for (const f of ["style.css", "app.js", "gerant.jpg"]) copyFileSync(`src/${f}`, `${OUT}/assets/${f}`);
+cpSync("src/icones", `${OUT}/assets/icones`, { recursive: true });
+
 // ---------- ROBOTS + SITEMAP ----------
-const PAGES = ["index.html", "formation.html", "formation-management-qualite.html", "formation-ressources-humaines.html", "formation-gestion-de-projet.html", "audit.html", "conseil-organisation.html", "commerce.html", "financement-fdfp.html", "partenaires-evenements.html", "a-propos.html", "contact.html", "mentions-legales.html"];
+const PAGES = ["index.html", "formation.html", "formation-management-qualite.html", "formation-ressources-humaines.html", "formation-gestion-de-projet.html", "audit.html", "conseil-organisation.html", "commerce.html", "financement-fdfp.html", "partenaires-evenements.html", "a-propos.html", "mot-du-gerant.html", "contact.html", "mentions-legales.html"];
 writeFileSync(`${OUT}/robots.txt`, C.enLigne ? `User-agent: *\nAllow: /\nSitemap: ${C.url}/sitemap.xml\n` : `User-agent: *\nDisallow: /\n`);
-writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `<url><loc>${C.url}/${p === "index.html" ? "" : p}</loc></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.flatMap((p) => ["", "en/"].map((d) => `<url><loc>${C.url}/${d}${p === "index.html" ? "" : p}</loc></url>`)).join("\n")}\n</urlset>\n`);
+
+// ---------- 3D d'accueil ----------
+const THREE_SRI = "sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ=="; // three.js r128 sur cdnjs
+writeFileSync(`${OUT}/assets/hero3d-boot.js`, readFileSync("src/hero3d-boot.js", "utf8").replace("__SRI__", `s.integrity = "${THREE_SRI}";`));
+writeFileSync(`${OUT}/assets/hero3d.js`, readFileSync("src/hero3d.js", "utf8"));
 
 // ---------- GARDE-FOUS ----------
+if (process.env.I18N_DUMP) writeFileSync(process.env.I18N_DUMP, JSON.stringify([...MISSING], null, 1));
+if (MISSING.size) console.warn(`⚠ ${MISSING.size} texte(s) sans traduction anglaise (ajouter dans src/i18n-en.json) : ` + [...MISSING].slice(0, 5).map((x) => JSON.stringify(x.slice(0, 50))).join(", ") + " …");
 const alertes = [];
 if (!telOk) alertes.push("téléphone = placeholder");
 if (/audiccom\.net/.test(C.email)) alertes.push("email non confirmé (contact@audiccom.net)");

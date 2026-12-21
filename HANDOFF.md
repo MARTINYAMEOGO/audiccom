@@ -1,6 +1,6 @@
 # HANDOFF – Site web AUDICCOM Sarl (maquette)
 
-Mis à jour : 2026-11-27
+Mis à jour : 2026-12-21
 
 ## Objectif
 Proposer un site web à AUDICCOM Sarl (Abidjan, Cocody) : cabinet de formation, audit et conseil en organisation et management, habilité FDFP. Une page par service. Inspiré de sites concurrents ivoiriens (CIDAF Consulting, WIN Expertise Conseil, structure « services → page dédiée → FAQ → CTA devis »).
@@ -52,7 +52,38 @@ Google Analytics 4 branché dans `build.mjs` mais INACTIF tant que `C.analytics.
 ## Menu (2026-11-29)
 Menu principal : Accueil, Services (sous-menu : Formation, Audit, Conseil & organisation, Commerce), Financement FDFP, Événements, À propos + bouton « Demander un devis ». Le lien « Services » mène à l'ancre `#services` de l'accueil ; « Services » est surligné sur toutes les pages de service (y compris les 3 formations détaillées, accessibles depuis la page Formation et le pied de page). Barre : logo non tronqué, bouton sur une ligne, menu burger dès 1100 px. L'objet `NAV` de `build.mjs` pilote le menu. La version 3D est sauvegardée sur la branche locale `archive-3d` (non retenue).
 
+## 3D du carrousel d'accueil (2026-11-29)
+Objets 3D animés dans le carrousel d'accueil : (depuis le 2026-12-10 seul le disque-logo de la 1re diapositive reste en 3D, les autres montrent des icônes images), fond transparent, réagissent à la souris, en pause hors écran. Sources : `src/hero3d-boot.js` (chargement différé, accueil uniquement) et `src/hero3d.js` (scène) ; `build.mjs` les copie dans `site/assets/` (ne pas éditer les copies). Three.js r128 depuis cdnjs avec contrôle SRI ; actif seulement si écran ≥ 900 px, WebGL dispo et animations non réduites, sinon visuels de secours (logo / icônes). Mentionné dans les mentions légales. Les effets d'apparition au défilement des autres pages restent sur la branche locale `archive-3d` (non repris). Le disque-logo porte le texte du logo sur chaque face (AUDIT, FORMATION, COMMERCE, CONSEIL), dessiné dans une texture canvas (`logoTexture()` de `src/hero3d.js`) ; il oscille au lieu de tourner à 360° pour que le texte reste lisible (la face arrière est en miroir). Testé à 1280 px (objets Formation, Audit, Conseil, Commerce, accueil) et mobile (rien de chargé). Performances sur téléphone ou PC modeste non mesurées.
+
+## Site bilingue FR / EN (2026-11-29)
+Français = racine (`site/*.html`, URLs inchangées) ; anglais = `site/en/*.html` (14 pages chacun). Sélecteur FR/EN dans la barre (renvoie vers la même page dans l'autre langue), `<html lang>`, canonical et `hreflang` (fr, en, x-default) sur chaque page, sitemap avec les deux langues.
+Fonctionnement : `build.mjs` génère les pages deux fois (`buildPages()`). Pour l'anglais, chaque texte du HTML final est remplacé par sa traduction dans `src/i18n-en.json` (clé = texte français EXACT, valeur = anglais ; `{Y}` = une année). **Pour modifier un texte français, il faut mettre à jour la clé dans `src/i18n-en.json`** ; sinon le texte reste en français sur le site anglais et le build l'affiche (« N texte(s) sans traduction anglaise »). `I18N_DUMP=chemin.json node build.mjs` écrit la liste complète des textes manquants. Les chaînes de `app.js` (bannière cookies, e-mail du formulaire, pause du carrousel) sont bilingues dans `build.mjs`. Chemin de la 3D : attribut `data-base` du script de démarrage.
+Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMATION, COMMERCE, CONSEIL), noms propres, coordonnées. Traduction anglaise rédigée par l'assistant : à faire relire par un anglophone ; textes juridiques (mentions légales) à valider avec le cabinet. Pas de redirection automatique selon la langue du navigateur (choix du visiteur uniquement). Testé : 14 pages EN sans texte français résiduel ni lien cassé, accueil EN avec 3D, formulaire EN (service présélectionné), menu mobile. Non testé : envoi réel du formulaire, avis d'un anglophone natif.
+
+## Refonte visuelle et Mot du Gérant (2026-12-10)
+- Nouvelle page `mot-du-gerant.html` (FR et EN), extrait sur l'accueil (ancre `#mot-du-gerant`), sous-menu « À propos » (Le cabinet / Mot du Gérant). Texte : constante `MOT` de `build.mjs`, issu du document fourni ; deux retouches de langue (« d'AUDICCOM », « aussi bien auprès des dirigeants que des équipes »). Le nom du gérant n'a pas été communiqué : signé « Le Gérant ».
+- Photo : `src/gerant.jpg` (840x1050), accentuée avec Pillow (débruitage léger + netteté sur la luminance, aucun traitement IA du visage). Source : image WhatsApp 672x840 ; demander l'original pour mieux.
+- Design refait : le CSS et le JS du site sont désormais dans `src/style.css` et `src/app.js` (commentés en français), copiés par le build. Titres en serif système, cartes et boutons revus, bandeaux avec icône du service.
+- Le dictionnaire `src/i18n-en.json` contient la traduction du mot du gérant (à faire relire).
+- Vérifié : 28 pages à 375 px sans débordement ni lien interne cassé, accueil / mot / audit EN à 1280 px, menu mobile, aucune erreur console. Non vérifié : thème sombre, tablette, impression, envoi du formulaire.
+- Publié le 2026-12-21 avec la 3D et le bilingue (voir journal). Non versionnés volontairement : le Word, le zip de prospection, CLAUDE.md.
+
+## Hiérarchie de l'accueil et document Word (2026-12-10, 2)
+- Accueil réordonné : carrousel, bande de repères (`reperes()`), besoins (Formation d'abord), domaines de formation, FDFP + méthode, mot du Gérant, appel devis + WhatsApp. Bloc « Pourquoi choisir » et étiquettes du hero retirés. Carrousel et 3D conservés (demande antérieure de l'utilisateur).
+- `AUDICCOM - Choix de presentation du site.docx` (racine, non versionné) : raisons des choix, réserves, mesure, et guide de déploiement pour que l'utilisateur publie seul (dont domaine personnalisé). Ne pas utiliser `git add .` (dépôt public).
+- Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
+
 ## Journal
+- 2026-12-21 : commit et push de tout le travail (3D, bilingue, mot du Gérant, refonte, carte, icônes) à la demande de l'utilisateur.
+- 2026-12-10 (6) : à la demande de l'utilisateur (couleurs « jeu vidéo », fond inadapté), icônes reteintées en acier bleuté et laiton (script local, versions colorées non conservées dans le projet) ; fond blanc et gris froid au lieu du crème, bandeaux marine sans halo ni quadrillage. Thème sombre non vérifié.
+- 2026-12-10 (5) : séparateurs dorés, « +20 ans », pause et flèches du carrousel retirés. Icônes 3D (3dicons.co, CC0, téléchargées avec l'accord de l'utilisateur) détourées dans `src/icones/` ; elles remplacent les icônes SVG, les coches et les objets Three.js des diapositives 2 à 7 (seul le disque-logo reste en 3D animée). Leurs couleurs (rouge, orange, bleu) ne sont pas celles du logo : à confirmer avec l'utilisateur. Petites icônes du pied de page et WhatsApp restées en trait.
+- 2026-12-10 (4) : carte Google Maps sur À propos (`carte()` ; chargée au clic, mention légale ajoutée). À CONFIRMER : Google situe « Saphir Center » comme « KAY Center (ex-SAPHIR Center) », Angré 7e tranche, rue L129 ; vérifier avec le cabinet que c'est bien leur siège et s'il faut actualiser l'adresse.
+- 2026-12-10 (3) : pied de page réorganisé (`pied()` dans build.mjs : identité, Services, Formations, Le cabinet, Contact avec icônes).
+- 2026-12-10 (2) : accueil hiérarchisé pour le visiteur ; document Word des choix et du déploiement.
+- 2026-12-10 : mot du gérant + photo, refonte visuelle, CSS/JS sortis dans src/.
+- 2026-11-29 (5) : site bilingue FR/EN (dossier /en/, dictionnaire src/i18n-en.json).
+- 2026-11-29 (4) : texte du logo sur chaque face du disque 3D.
+- 2026-11-29 (3) : 3D du carrousel d'accueil réintégrée (sans effets d'apparition).
 - 2026-11-29 (2) : menu Services avec 4 sous-menus, barre corrigée ; retour à l'ancienne version (3D archivée).
 - 2026-11-28 : mesure d'audience GA4 (inactive en attente de l'ID).
 - 2026-11-27 (5) : carrousel déplacé dans le hero de l'accueil (bloc blanc retiré).
