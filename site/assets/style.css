@@ -203,6 +203,9 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 .letter .salut{font:700 24px var(--titres)}
 .letter .sign{font:italic 700 22px/1.4 var(--titres);color:var(--blue2)}
 
+/* signature nominative sous la lettre (classe exclue de la justification car très courte) */
+.letter p.auteur{margin-top:-6px;text-align:left}
+.letter .auteur b{font-family:var(--titres);font-size:20px}
 /* Texte du mot du Gérant justifié (page dédiée et extrait de l'accueil), avec césure pour éviter les grands blancs */
 .letter p:not(.salut):not(.sign),.mot blockquote p{text-align:justify;hyphens:auto}
 /* sur téléphone, la justification creuse de grands blancs : on aligne à gauche */

@@ -149,7 +149,7 @@ const carte = () => {
 };
 
 // ---------- MOT DU GÉRANT ----------
-// Texte fourni par le cabinet (document « Mot du Gérant »). Nom du gérant non communiqué : à compléter si souhaité.
+// Texte fourni par le cabinet (document « Mot du Gérant »). Nom du gérant : Marius YAMEOGO.
 const MOT = [
   "Depuis plus de 20 ans, mon parcours se situe à la croisée de la direction d’entreprise, du conseil en organisation et de la formation.",
   "Avant de diriger AUDICCOM Sarl, j’ai occupé pendant près de quinze ans des fonctions de Directeur Général et de Directeur Technique dans l’industrie et le transport au Burkina Faso, et enrichi mon expérience en qualité et organisation en Tunisie et en France. J’interviens également en tant que formateur dans l’enseignement supérieur.",
@@ -158,11 +158,11 @@ const MOT = [
   "Notre engagement : vous apporter des solutions pragmatiques et durables au service de votre croissance et du pilotage de votre performance.",
 ];
 // Portrait (photo optimisée : src/gerant.jpg), réutilisé sur l'accueil et sur la page dédiée.
-const portrait = () => `<figure class="portrait"><img src="assets/gerant.jpg" alt="Portrait du Gérant d'AUDICCOM Sarl" width="840" height="1050" loading="lazy"><figcaption><b>Le Gérant</b><span>AUDICCOM Sarl</span></figcaption></figure>`;
+const portrait = () => `<figure class="portrait"><img src="assets/gerant.jpg" alt="Marius YAMEOGO, Gérant d'AUDICCOM Sarl" width="840" height="1050" loading="lazy"><figcaption><b>Marius YAMEOGO</b><span>Gérant, AUDICCOM Sarl</span></figcaption></figure>`;
 // Extrait affiché sur l'accueil, avec renvoi vers la page complète.
 const motExtrait = () => `<div class="mot">${portrait()}<div><p class="kicker">Mot du Gérant</p><h2>Votre performance, notre engagement</h2><blockquote><p>${MOT[0]}</p><p>${MOT[4]}</p></blockquote><a class="btn btn-navy" href="mot-du-gerant.html">Lire le mot du Gérant</a></div></div>`;
 // Lettre complète de la page dédiée.
-const motComplet = () => `<div class="mot mot-full">${portrait()}<article class="letter"><p class="salut">Chers clients et partenaires,</p>${MOT.map((p) => `<p>${p}</p>`).join("")}<p>Je vous remercie pour votre confiance.</p><p class="sign">AUDICCOM, la clef pour votre performance !</p><div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-line" href="a-propos.html">Découvrir le cabinet</a></div></article></div>`;
+const motComplet = () => `<div class="mot mot-full">${portrait()}<article class="letter"><p class="salut">Chers clients et partenaires,</p>${MOT.map((p) => `<p>${p}</p>`).join("")}<p>Je vous remercie pour votre confiance.</p><p class="sign">AUDICCOM, la clef pour votre performance !</p><p class="auteur"><b>Marius YAMEOGO</b><br>Gérant</p><div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-line" href="a-propos.html">Découvrir le cabinet</a></div></article></div>`;
 
 const ga = () => C.analytics.ga4
   ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${C.analytics.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config','${C.analytics.ga4}',{anonymize_ip:true});</script>`

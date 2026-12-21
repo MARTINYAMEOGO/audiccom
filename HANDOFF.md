@@ -16,7 +16,7 @@ Aucun lien interne cassé ; rendu desktop et mobile vérifié dans le navigateur
 - Page « À propos » : équipe à compléter ; aucun chiffre, témoignage ni client inventé.
 - Formulaire de contact : simulé en JS, à relier à un email/backend.
 - Logo, photos, couleurs (bleu marine + or) : propositions à valider.
-- Faits sur AUDICCOM non vérifiés à la source : les sites audiccom.net et bcpemploici.org n'ont pas pu être ouverts (connexion refusée / certificat invalide). Infos issues d'extraits de recherche. « Marius Yameogo, associé-gérant » vient de ZoomInfo : non vérifié, non utilisé dans le site.
+- Faits sur AUDICCOM non vérifiés à la source : les sites audiccom.net et bcpemploici.org n'ont pas pu être ouverts (connexion refusée / certificat invalide). Infos issues d'extraits de recherche. Gérant : Marius YAMEOGO (confirmé par l'utilisateur).
 - Hébergement/domaine/SEO non traités.
 
 ## Pièges
@@ -61,7 +61,7 @@ Fonctionnement : `build.mjs` génère les pages deux fois (`buildPages()`). Pour
 Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMATION, COMMERCE, CONSEIL), noms propres, coordonnées. Traduction anglaise rédigée par l'assistant : à faire relire par un anglophone ; textes juridiques (mentions légales) à valider avec le cabinet. Pas de redirection automatique selon la langue du navigateur (choix du visiteur uniquement). Testé : 14 pages EN sans texte français résiduel ni lien cassé, accueil EN avec 3D, formulaire EN (service présélectionné), menu mobile. Non testé : envoi réel du formulaire, avis d'un anglophone natif.
 
 ## Refonte visuelle et Mot du Gérant (2026-12-10)
-- Nouvelle page `mot-du-gerant.html` (FR et EN), extrait sur l'accueil (ancre `#mot-du-gerant`), sous-menu « À propos » (Le cabinet / Mot du Gérant). Texte : constante `MOT` de `build.mjs`, issu du document fourni ; deux retouches de langue (« d'AUDICCOM », « aussi bien auprès des dirigeants que des équipes »). Le nom du gérant n'a pas été communiqué : signé « Le Gérant ».
+- Nouvelle page `mot-du-gerant.html` (FR et EN), extrait sur l'accueil (ancre `#mot-du-gerant`), sous-menu « À propos » (Le cabinet / Mot du Gérant). Texte : constante `MOT` de `build.mjs`, issu du document fourni ; deux retouches de langue (« d'AUDICCOM », « aussi bien auprès des dirigeants que des équipes »). Gérant : Marius YAMEOGO (confirmé par l'utilisateur le 2026-12-21), affiché sous la photo et en signature.
 - Photo : `src/gerant.jpg` (840x1050), accentuée avec Pillow (débruitage léger + netteté sur la luminance, aucun traitement IA du visage). Source : image WhatsApp 672x840 ; demander l'original pour mieux.
 - Design refait : le CSS et le JS du site sont désormais dans `src/style.css` et `src/app.js` (commentés en français), copiés par le build. Titres en serif système, cartes et boutons revus, bandeaux avec icône du service.
 - Le dictionnaire `src/i18n-en.json` contient la traduction du mot du gérant (à faire relire).
@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-21 (3) : nom du Gérant ajouté et publié.
 - 2026-12-21 (2) : texte du mot du Gérant justifié (à gauche sur téléphone), publié.
 - 2026-12-21 : commit et push de tout le travail (3D, bilingue, mot du Gérant, refonte, carte, icônes) à la demande de l'utilisateur.
 - 2026-12-10 (6) : à la demande de l'utilisateur (couleurs « jeu vidéo », fond inadapté), icônes reteintées en acier bleuté et laiton (script local, versions colorées non conservées dans le projet) ; fond blanc et gris froid au lieu du crème, bandeaux marine sans halo ni quadrillage. Thème sombre non vérifié.
