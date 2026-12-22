@@ -214,7 +214,8 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 .mot blockquote{margin:0 0 26px;font:italic 19px/1.65 var(--titres)}
 .mot blockquote p{margin:0 0 12px}
 .mot-full .portrait{position:sticky;top:104px}
-.letter p{margin:0 0 18px;font-size:17.5px}
+/* lettre du Gérant : texte foncé, justifié, mots entiers (modèle fourni par l'utilisateur) */
+.letter p{margin:0 0 18px;font-size:17.5px;color:var(--ink);hyphens:manual}
 .letter .salut{font:700 24px var(--titres)}
 .letter .sign{font:italic 700 22px/1.4 var(--titres);color:var(--blue2)}
 

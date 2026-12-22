@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-22 (11) : lettre du Gérant alignée sur le modèle fourni (texte foncé, justifié, sans coupure de mots). Signature finale non remise (retirée plus tôt à sa demande). Publié.
 - 2026-12-22 (10) : adresse du site passée à contact@audiccom.com. Publié avec les icônes Facebook/LinkedIn. Test d'envoi à la boîte à faire.
 - 2026-12-22 (9) : retour au bleu foncé d'origine (capture de l'utilisateur) ; icônes Facebook/LinkedIn conservées. Publié.
 - 2026-12-22 (8) : retour au bleu très pâle (interprétation de « la première teinte ») ; icônes Facebook/LinkedIn au pied de page, non cliquables tant que `C.facebook`/`C.linkedin` sont vides dans build.mjs (adresses à demander). Non publié.
