@@ -11,7 +11,7 @@ accueil, partenaires-evenements, formation (hub) + 3 pages (qualité, RH, gestio
 Aucun lien interne cassé ; rendu desktop et mobile vérifié dans le navigateur intégré (serveur `site-audiccom`, port 8765, voir `.claude/launch.json`).
 
 ## À faire / à valider avec le cabinet
-- Coordonnées provisoires dans `build.mjs` (objet `C`) : téléphone `+225 00 00 00 00 00` et email `contact@audiccom.net` sont des PLACEHOLDERS.
+- Coordonnées provisoires dans `build.mjs` (objet `C`) : téléphone `+225 00 00 00 00 00` et email `contact@audiccom.com` (domaine confirmé par l'utilisateur ; existence de la boîte non vérifiée) ; le téléphone est un PLACEHOLDER.
 - Contenus des programmes de formation = exemples génériques, à remplacer par le vrai catalogue (durées, prix, dates).
 - Page « À propos » : équipe à compléter ; aucun chiffre, témoignage ni client inventé.
 - Formulaire de contact : simulé en JS, à relier à un email/backend.
@@ -36,7 +36,7 @@ Emojis remplacés par des icônes SVG en trait (objet `ICONS` dans `build.mjs`, 
 ## Audit webmaster / communication digitale (2026-11-27)
 Corrigé dans `build.mjs` : contrastes WCAG AA (or et vert trop clairs en texte, dark mode inclus), lien d'évitement, focus visible, aria du menu, prefers-reduced-motion, impression ; SEO (canonical, Open Graph, JSON-LD, sitemap.xml, robots.txt) ; `enLigne:false` dans `C` => site en noindex + Disallow tant que la maquette n'est pas validée ; formulaire = ouverture de la messagerie pré-remplie (mailto) + consentement + présélection du service depuis les pages formation ; bouton WhatsApp flottant ; pages `mentions-legales.html` (champs [À COMPLÉTER]) et `404.html` ; avertissements en console du build si placeholders restants ; menu burger dès 1260 px.
 BLOQUANTS RESTANTS avant mise en ligne (données à obtenir du cabinet) :
-1. Vrai téléphone, WhatsApp, email (objet `C`) ; domaine réel (`C.url`, actuellement audiccom.net NON VÉRIFIÉ) ; puis `enLigne: true`.
+1. Vrai téléphone, WhatsApp, email (objet `C`) ; domaine audiccom.com à brancher (voir journal du 21/12) ; puis `enLigne: true`.
 2. Preuve de l'habilitation FDFP (affichée comme fait sur le site : à justifier) ; vérifier l'URL fdfp.ci.
 3. Mentions légales : RCCM, compte contribuable, directeur de publication, hébergeur ; déclaration ARTCI à vérifier.
 4. Logo HD / SVG (200 px actuellement, flou en grand et trop petit pour une image de partage OG 1200x630).
@@ -74,6 +74,10 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-22 (10) : adresse du site passée à contact@audiccom.com. Publié avec les icônes Facebook/LinkedIn. Test d'envoi à la boîte à faire.
+- 2026-12-22 (9) : retour au bleu foncé d'origine (capture de l'utilisateur) ; icônes Facebook/LinkedIn conservées. Publié.
+- 2026-12-22 (8) : retour au bleu très pâle (interprétation de « la première teinte ») ; icônes Facebook/LinkedIn au pied de page, non cliquables tant que `C.facebook`/`C.linkedin` sont vides dans build.mjs (adresses à demander). Non publié.
+- 2026-12-22 (7) : barre du haut, bandeau de contact et pied de page passés en bleu moyen (choix de l'utilisateur, après un essai clair). Non publié.
 - 2026-12-22 (6) : logo 3D sur toutes les diapositives, à 55 % d'opacité. Publié.
 - 2026-12-22 (5) : publication de tout ce qui précède (entrées « non publié » désormais en ligne), à la demande de l'utilisateur.
 - 2026-12-22 (4) : une seule police sur tout le site (sans empattement, titres compris) ; paragraphes d'introduction en pleine largeur. Non publié.
@@ -84,7 +88,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - 2026-12-21 (8) : emplacements photos/vidéos (accueil, formation, à propos, événements). Déposer les fichiers dans `src/medias/` (noms dans LISEZMOI.txt) puis `node build.mjs`. Emplacements vides masqués quand `enLigne:true`. Non publié. Testé avec emplacements vides ; test avec fichiers fait puis retiré.
 - 2026-12-21 (7) : inspiré de cidafconsulting.com (structure seulement, aucun contenu copié ni fait inventé) : pages catalogue.html (filtre par domaine) et faq.html, barre Appeler/WhatsApp/Devis sur téléphone, champs rendez-vous et date dans le formulaire. Non publié. En attente du client avant d'ajouter : chiffres clés, témoignages, références, photos, n° d'agrément FDFP, durées et tarifs.
 - 2026-12-21 (6) : signature nominative sous la lettre retirée (nom déjà sur la photo), non publié.
-- 2026-12-21 (5) : domaine annoncé audiccom.com (`C.url` mis à jour, non publié). DNS chez IKA (ikacloud/ikasolution), A 102.212.160.12 (page d'attente de l'hébergeur, HTTPS en erreur). ATTENTION : MX = audiccom.com, changer le A casse la messagerie sans `mail.` dédié. Choix d'hébergement en attente (IKA ou GitHub Pages). E-mail du site (contact@audiccom.net) à confirmer.
+- 2026-12-21 (5) : domaine annoncé audiccom.com (`C.url` mis à jour, non publié). DNS chez IKA (ikacloud/ikasolution), A 102.212.160.12 (page d'attente de l'hébergeur, HTTPS en erreur). ATTENTION : MX = audiccom.com, changer le A casse la messagerie sans `mail.` dédié. Choix d'hébergement en attente (IKA ou GitHub Pages). 
 - 2026-12-21 (4) : tout le texte courant justifié, y compris sur téléphone, à la demande de l'utilisateur, publié.
 - 2026-12-21 (3) : nom du Gérant ajouté et publié.
 - 2026-12-21 (2) : texte du mot du Gérant justifié (à gauche sur téléphone), publié.

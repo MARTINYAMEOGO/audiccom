@@ -276,6 +276,10 @@ dd{margin:2px 0 0}
 .foot a{text-decoration:none}.foot a:hover{color:var(--gold)}
 .foot address{font-style:normal}
 .foot address p{display:flex;gap:10px;margin:0 0 12px;overflow-wrap:anywhere}
+/* réseaux sociaux : pastille estompée tant que l'adresse de la page n'est pas renseignée */
+.reseaux{display:flex;gap:10px;margin-top:16px}
+.reseaux>*{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);color:#fff}
+.reseaux a:hover{border-color:var(--gold);color:var(--gold)}.reseaux span{opacity:.55}
 .foot address svg{flex:none;margin-top:3px;color:var(--gold)}
 .legal{display:flex;flex-wrap:wrap;gap:8px 26px;border-top:1px solid #1d3354;margin-top:40px;padding-block:20px 84px;font-size:13px;color:#8b9db8} /* marge basse : bouton WhatsApp flottant */
 .wa{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:8px;background:#1f8f4a;color:#fff;padding:12px 17px;border-radius:99px;text-decoration:none;font-weight:600;box-shadow:0 10px 26px rgba(0,0,0,.28)}

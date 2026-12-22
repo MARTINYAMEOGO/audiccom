@@ -6,8 +6,11 @@ import { mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync, existsSyn
 const C = {
   nom: "AUDICCOM",
   slogan: "La clef pour votre performance",
+  // Pages de réseaux sociaux : coller l'adresse complète (https://…). Vide = icône non cliquable en maquette, masquée en ligne.
+  facebook: "",
+  linkedin: "",
   tel: "+225 00 00 00 00 00",
-  email: "contact@audiccom.net",
+  email: "contact@audiccom.com",
   adresse: "Immeuble Saphir Center, Cocody, Abidjan",
   bp: "01 BP 5536 Abidjan 01",
   whatsapp: "+225 00 00 00 00 00", // numéro WhatsApp Business du cabinet (PLACEHOLDER)
@@ -174,6 +177,20 @@ const ga = () => C.analytics.ga4
   ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${C.analytics.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config','${C.analytics.ga4}',{anonymize_ip:true});</script>`
   : "";
 // Pied de page : identité, trois listes de liens, coordonnées, mentions.
+// Icônes Facebook et LinkedIn du pied de page.
+const reseaux = () => {
+  const icones = [
+    ["Facebook", C.facebook, '<path d="M14 8.5V6.8c0-.8.5-1 1-1h2V2.5h-2.9C11.300 2.500 10 4.3 10 6.700v1.8H7.500V12H10v9.500h4V12h2.800l.5-3.500z"/>'],
+    ["LinkedIn", C.linkedin, '<path d="M4 9h3.800v12H4zM5.900 3a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400zM10.500 9h3.600v1.700c.6-1 1.9-2 3.8-2 3 0 3.600 2 3.600 4.700V21h-3.800v-6.600c0-1.4-.3-2.6-1.8-2.6-1.6 0-1.900 1.2-1.900 2.700V21h-3.500z"/>'],
+  ];
+  const html = icones.map(([nom, url, forme]) => {
+    const svg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">${forme}</svg>`;
+    if (url) return `<a href="${url}" rel="noopener" target="_blank" aria-label="${nom}">${svg}</a>`;
+    return C.enLigne ? "" : `<span role="img" aria-label="${nom} : page à venir" title="${nom} : page à venir">${svg}</span>`;
+  }).join("");
+  return html ? `<div class="reseaux">${html}</div>` : "";
+};
+
 const pied = () => {
   const liens = (titre, items) => `<nav class="foot-col" aria-label="${titre}"><h2>${titre}</h2><ul>${items.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
   // petite icône devant chaque coordonnée
@@ -187,7 +204,7 @@ const pied = () => {
 ${liens("Services", [["formation.html", "Formation"], ["audit.html", "Audit"], ["conseil-organisation.html", "Conseil &amp; organisation"], ["commerce.html", "Commerce"]])}
 ${liens("Formations", [["formation-management-qualite.html", "Management de la qualité"], ["formation-ressources-humaines.html", "Ressources humaines"], ["formation-gestion-de-projet.html", "Gestion de projet"], ["catalogue.html", "Catalogue des formations"], ["financement-fdfp.html", "Financement FDFP"]])}
 ${liens("Le cabinet", [["a-propos.html", "À propos"], ["mot-du-gerant.html", "Mot du Gérant"], ["partenaires-evenements.html", "Partenaires &amp; événements"], ["faq.html", "Questions fréquentes"], ["contact.html", "Contact"]])}
-<div class="foot-col"><h2>Contact</h2><address><p>${lieu}<span>${C.adresse}<br>${C.bp}</span></p><p>${fixe}<a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></p><p>${mail}<a href="mailto:${C.email}">${C.email}</a></p></address></div>
+<div class="foot-col"><h2>Contact</h2><address><p>${lieu}<span>${C.adresse}<br>${C.bp}</span></p><p>${fixe}<a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></p><p>${mail}<a href="mailto:${C.email}">${C.email}</a></p></address>${reseaux()}</div>
 </div><div class="wrap legal"><span>© ${new Date().getFullYear()} ${C.nom} Sarl</span><a href="mentions-legales.html">Mentions légales et confidentialité</a>${C.enLigne ? "" : "<span>Maquette de proposition – coordonnées et contenus à valider.</span>"}</div></footer>`;
 };
 
@@ -521,7 +538,6 @@ if (process.env.I18N_DUMP) writeFileSync(process.env.I18N_DUMP, JSON.stringify([
 if (MISSING.size) console.warn(`⚠ ${MISSING.size} texte(s) sans traduction anglaise (ajouter dans src/i18n-en.json) : ` + [...MISSING].slice(0, 5).map((x) => JSON.stringify(x.slice(0, 50))).join(", ") + " …");
 const alertes = [];
 if (!telOk) alertes.push("téléphone = placeholder");
-if (/audiccom\.net/.test(C.email)) alertes.push("email non confirmé (contact@audiccom.net)");
 if (!C.analytics.ga4) alertes.push("mesure d'audience non configurée (C.analytics.ga4)");
 if (!C.enLigne) alertes.push("enLigne=false : site en noindex (normal pour la maquette)");
 if (alertes.length) console.warn("⚠ À traiter avant mise en ligne : " + alertes.join(" ; "));

@@ -4,7 +4,7 @@
  "AUDICCOM, cabinet de formation, d'audit et de conseil en organisation et management à Abidjan, habilité par le FDFP.": "AUDICCOM, a training, audit and organisation & management consulting firm in Abidjan, accredited by the FDFP.",
  "Aller au contenu": "Skip to content",
  "Immeuble Saphir Center, Cocody, Abidjan": "Immeuble Saphir Center, Cocody, Abidjan",
- "contact@audiccom.net": "contact@audiccom.net",
+ "contact@audiccom.com": "contact@audiccom.com",
  "AUDICCOM – accueil": "AUDICCOM – home",
  "La clef pour votre performance": "The key to your performance",
  "Menu": "Menu",
@@ -439,7 +439,7 @@
  "Hébergement": "Hosting",
  "[À COMPLÉTER : nom et adresse de l'hébergeur]": "[TO BE COMPLETED: hosting provider's name and address]",
  "Données personnelles": "Personal data",
- "Les informations saisies dans le formulaire de contact (nom, organisation, téléphone, email, message) servent uniquement à répondre à votre demande. Elles ne sont ni vendues ni cédées. Conformément à la loi ivoirienne n° {Y}-450 relative à la protection des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression en écrivant à contact@audiccom.net.": "The information entered in the contact form (name, organisation, phone, email, message) is used only to answer your request. It is neither sold nor passed on. In accordance with Ivorian law no. {Y}-450 on the protection of personal data, you have a right of access, rectification and deletion by writing to contact@audiccom.net.",
+ "Les informations saisies dans le formulaire de contact (nom, organisation, téléphone, email, message) servent uniquement à répondre à votre demande. Elles ne sont ni vendues ni cédées. Conformément à la loi ivoirienne n° {Y}-450 relative à la protection des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression en écrivant à contact@audiccom.com.": "The information entered in the contact form (name, organisation, phone, email, message) is used only to answer your request. It is neither sold nor passed on. In accordance with Ivorian law no. {Y}-450 on the protection of personal data, you have a right of access, rectification and deletion by writing to contact@audiccom.com.",
  "[Texte à faire valider par le cabinet et, si besoin, par un conseil juridique ; déclaration auprès de l'ARTCI à vérifier.]": "[Text to be validated by the firm and, if needed, by legal counsel; registration with the ARTCI to be checked.]",
  "Cookies et mesure d'audience": "Cookies and audience measurement",
  "Ce site n'utilise pas de cookies de suivi à ce jour. Si un outil de mesure d'audience est ajouté, cette page sera mise à jour.": "This site does not use tracking cookies at present. If an audience measurement tool is added, this page will be updated.",
@@ -531,5 +531,7 @@
  "Photo d'un événement AUDICCOM": "Photo of an AUDICCOM event",
  "Photo à venir": "Photo coming soon",
  "Vidéo à venir": "Video coming soon",
- "Emplacement réservé": "Reserved space"
+ "Emplacement réservé": "Reserved space",
+ "Facebook : page à venir": "Facebook: page coming soon",
+ "LinkedIn : page à venir": "LinkedIn: page coming soon"
 }
