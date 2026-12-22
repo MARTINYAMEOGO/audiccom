@@ -1,0 +1,9 @@
+Photos de fond du carrousel – Pexels (licence gratuite, usage commercial autorisé : https://www.pexels.com/license/)
+Téléchargées le 21/12/2026. Photos d'illustration : les personnes ne font pas partie d'AUDICCOM.
+accueil.jpg    https://www.pexels.com/photo/30688593/  (aussi utilisée pour la diapositive FDFP)
+formation.jpg  https://www.pexels.com/photo/9301257/
+audit.jpg      https://www.pexels.com/photo/7446593/
+conseil.jpg    https://www.pexels.com/photo/30677714/
+commerce.jpg   https://www.pexels.com/photo/30677596/
+agenda.jpg     https://www.pexels.com/photo/8761679/
+Pour changer une photo : remplacer le fichier en gardant son nom, puis lancer node build.mjs

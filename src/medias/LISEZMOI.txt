@@ -1,0 +1,19 @@
+PHOTOS ET VIDÉOS DU SITE
+
+Déposez vos fichiers dans ce dossier avec EXACTEMENT ces noms, puis lancez : node build.mjs
+Formats : photos en .jpg, .png ou .webp ; vidéos en .mp4.
+
+Accueil                : accueil-1  accueil-2  accueil-3  accueil-video.mp4
+Formation              : formation-1  formation-2  formation-3
+À propos (équipe)      : equipe-1  equipe-2  equipe-3
+Partenaires/événements : evenement-1  evenement-2  evenement-3  evenement-video.mp4
+
+Exemple : formation-1.jpg
+Image d'attente d'une vidéo (facultatif) : accueil-video.jpg
+
+Conseils : photos en paysage, 1600 pixels de large, moins de 400 Ko ;
+vidéos en 720p, moins de 2 minutes et de 25 Mo.
+Demandez l'accord écrit des personnes photographiées ou filmées avant publication.
+
+Tant que le site est en maquette (enLigne = false), les emplacements vides sont affichés.
+Quand il passe en ligne (enLigne = true), ils sont masqués.

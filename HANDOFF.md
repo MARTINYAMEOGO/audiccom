@@ -61,7 +61,7 @@ Fonctionnement : `build.mjs` génère les pages deux fois (`buildPages()`). Pour
 Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMATION, COMMERCE, CONSEIL), noms propres, coordonnées. Traduction anglaise rédigée par l'assistant : à faire relire par un anglophone ; textes juridiques (mentions légales) à valider avec le cabinet. Pas de redirection automatique selon la langue du navigateur (choix du visiteur uniquement). Testé : 14 pages EN sans texte français résiduel ni lien cassé, accueil EN avec 3D, formulaire EN (service présélectionné), menu mobile. Non testé : envoi réel du formulaire, avis d'un anglophone natif.
 
 ## Refonte visuelle et Mot du Gérant (2026-12-10)
-- Nouvelle page `mot-du-gerant.html` (FR et EN), extrait sur l'accueil (ancre `#mot-du-gerant`), sous-menu « À propos » (Le cabinet / Mot du Gérant). Texte : constante `MOT` de `build.mjs`, issu du document fourni ; deux retouches de langue (« d'AUDICCOM », « aussi bien auprès des dirigeants que des équipes »). Gérant : Marius YAMEOGO (confirmé par l'utilisateur le 2026-12-21), affiché sous la photo et en signature.
+- Nouvelle page `mot-du-gerant.html` (FR et EN), extrait sur l'accueil (ancre `#mot-du-gerant`), sous-menu « À propos » (Le cabinet / Mot du Gérant). Texte : constante `MOT` de `build.mjs`, issu du document fourni ; deux retouches de langue (« d'AUDICCOM », « aussi bien auprès des dirigeants que des équipes »). Gérant : Marius YAMEOGO (confirmé par l'utilisateur le 2026-12-21), affiché sous la photo seulement.
 - Photo : `src/gerant.jpg` (840x1050), accentuée avec Pillow (débruitage léger + netteté sur la luminance, aucun traitement IA du visage). Source : image WhatsApp 672x840 ; demander l'original pour mieux.
 - Design refait : le CSS et le JS du site sont désormais dans `src/style.css` et `src/app.js` (commentés en français), copiés par le build. Titres en serif système, cartes et boutons revus, bandeaux avec icône du service.
 - Le dictionnaire `src/i18n-en.json` contient la traduction du mot du gérant (à faire relire).
@@ -74,6 +74,16 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-22 (5) : publication de tout ce qui précède (entrées « non publié » désormais en ligne), à la demande de l'utilisateur.
+- 2026-12-22 (4) : une seule police sur tout le site (sans empattement, titres compris) ; paragraphes d'introduction en pleine largeur. Non publié.
+- 2026-12-22 (3) : corrigé le logo 3D qui recouvrait le texte d'accueil entre 900 et 1100 px de large. Non publié.
+- 2026-12-22 (2) : signalement « problème d'affichage dans les navigateurs » (détail non précisé). Non reproduit dans le navigateur intégré ; cause probable = ancien style.css en cache. Ajout de `?v=` sur style.css et app.js. À confirmer par l'utilisateur. Non publié.
+- 2026-12-22 : photo de fond en tête de toutes les pages (table FONDS dans build.mjs), icônes 3D des bandeaux masquées. Non publié.
+- 2026-12-21 (9) : photos Pexels en fond du carrousel (`src/fonds/`, sources dans SOURCES.txt ; téléchargement approuvé par l'utilisateur), icônes 3D du carrousel masquées. Illustrations seulement, pas l'équipe AUDICCOM. Non publié.
+- 2026-12-21 (8) : emplacements photos/vidéos (accueil, formation, à propos, événements). Déposer les fichiers dans `src/medias/` (noms dans LISEZMOI.txt) puis `node build.mjs`. Emplacements vides masqués quand `enLigne:true`. Non publié. Testé avec emplacements vides ; test avec fichiers fait puis retiré.
+- 2026-12-21 (7) : inspiré de cidafconsulting.com (structure seulement, aucun contenu copié ni fait inventé) : pages catalogue.html (filtre par domaine) et faq.html, barre Appeler/WhatsApp/Devis sur téléphone, champs rendez-vous et date dans le formulaire. Non publié. En attente du client avant d'ajouter : chiffres clés, témoignages, références, photos, n° d'agrément FDFP, durées et tarifs.
+- 2026-12-21 (6) : signature nominative sous la lettre retirée (nom déjà sur la photo), non publié.
+- 2026-12-21 (5) : domaine annoncé audiccom.com (`C.url` mis à jour, non publié). DNS chez IKA (ikacloud/ikasolution), A 102.212.160.12 (page d'attente de l'hébergeur, HTTPS en erreur). ATTENTION : MX = audiccom.com, changer le A casse la messagerie sans `mail.` dédié. Choix d'hébergement en attente (IKA ou GitHub Pages). E-mail du site (contact@audiccom.net) à confirmer.
 - 2026-12-21 (4) : tout le texte courant justifié, y compris sur téléphone, à la demande de l'utilisateur, publié.
 - 2026-12-21 (3) : nom du Gérant ajouté et publié.
 - 2026-12-21 (2) : texte du mot du Gérant justifié (à gauche sur téléphone), publié.

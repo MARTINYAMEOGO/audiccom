@@ -14,7 +14,7 @@
   --r:18px;
   --ombre:0 1px 2px rgba(15,42,74,.05),0 8px 24px rgba(15,42,74,.06);
   --ombre-forte:0 18px 44px rgba(15,42,74,.16);
-  --titres:"Iowan Old Style","Palatino Linotype",Cambria,Georgia,serif;
+  --titres:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; /* même police que le texte */
 }
 /* Thème sombre : suit le réglage de l'appareil */
 @media (prefers-color-scheme:dark){
@@ -31,6 +31,7 @@ body[data-acc=commerce]{--acc:var(--green);--acct:var(--green2)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;font:16.5px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font-family:inherit}
 h1,h2,h3,h4{font-family:var(--titres);text-wrap:balance}
 h4{letter-spacing:.02em}
 a{color:inherit}
@@ -47,7 +48,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:auto}
 /* éléments courts volontairement centrés ou alignés à gauche */
 .reperes li,.carte-vide p{text-align:center}
-.letter p.salut,.letter p.sign,.letter p.auteur,main .kicker{text-align:left}
+.letter p.salut,.letter p.sign,main .kicker{text-align:left}
 
 /* ---------- 3. En-tête et menu ---------- */
 .top{background:#0a1d34;color:#c6d2e4;font-size:13px}
@@ -104,6 +105,13 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 
 /* ---------- 6. Carrousel d'accueil et animation 3D ---------- */
 .hero.home.car{padding:58px 0 36px}
+/* photos de fond en fondu enchaîné, avec un voile bleu pour garder le texte lisible */
+.car-fonds{position:absolute;inset:0}
+.car-fonds img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:0;transition:opacity .8s ease}
+.car-fonds img.on{opacity:1}
+.car-fonds::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(9,24,45,.94) 0,rgba(9,24,45,.84) 42%,rgba(9,24,45,.35) 75%,rgba(9,24,45,.28))}
+@media (max-width:900px){.car-fonds::after{background:rgba(9,24,45,.84)}}
+.car .bigico,.hero.photo .hero-ico{display:none} /* les icônes 3D masqueraient les visages */
 .car-view{overflow:hidden}.car-view:focus-visible{outline-offset:6px}
 .car-track{display:flex;transition:transform .55s ease}
 .car-slide{padding-inline:2px;flex:0 0 100%;min-width:0;min-height:350px;display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;--sc:var(--gold)}
@@ -125,7 +133,7 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 .h3d{position:absolute;right:0;top:0;height:calc(100% - 64px);width:min(46%,500px);pointer-events:none;opacity:0;transition:opacity 1s}
 .hero.has3d .h3d{opacity:1}
 .hero.has3d .herologo{visibility:hidden}
-@media (min-width:900px){.hero.has3d .cs-text{max-width:min(100%,640px)}.hero.home.car .car-slide{min-height:440px}}
+@media (min-width:900px){.hero.has3d .cs-text{max-width:min(640px,54vw)}.hero.home.car .car-slide{min-height:440px}}
 
 /* ---------- 7. Sections, cartes, étapes, FAQ ---------- */
 .sec{padding:76px 0}
@@ -210,9 +218,26 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 .letter .salut{font:700 24px var(--titres)}
 .letter .sign{font:italic 700 22px/1.4 var(--titres);color:var(--blue2)}
 
-/* signature nominative sous la lettre (classe exclue de la justification car très courte) */
-.letter p.auteur{margin-top:-6px;text-align:left}
-.letter .auteur b{font-family:var(--titres);font-size:20px}
+
+/* Catalogue : boutons de filtre et cartes de module */
+.filtres{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 26px}
+.filtres button{font:inherit;font-weight:600;font-size:14.5px;padding:9px 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.filtres button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.module[hidden]{display:none}
+.module .kicker{margin-bottom:8px}
+
+/* Galeries photos et vidéos : trois photos par ligne, la vidéo sur toute la largeur */
+.medias{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.media{margin:0}
+.media img,.media-vide{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.media img{display:block;height:auto}
+.media-vide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);background:var(--doux);color:var(--ink);text-align:center}
+.media-vide small{opacity:.7}
+.media-vide::before{content:"";width:44px;height:34px;border:2px solid currentColor;border-radius:7px;opacity:.45;margin-bottom:8px;background:radial-gradient(circle,currentColor 6px,transparent 7px)}
+.media-vide.large,.media-video{grid-column:1/-1;width:min(100%,820px);justify-self:center;aspect-ratio:16/9;border-radius:14px}
+.media-vide.large::before{width:0;height:0;border:solid transparent;border-width:16px 0 16px 26px;border-left-color:currentColor;border-radius:0;background:none}
+.media-video{background:#000}
+@media (max-width:700px){.medias{grid-template-columns:1fr}}
 
 /* ---------- 9. Formulaire, tableau, partenaires ---------- */
 .form{display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--ombre)}
@@ -228,7 +253,7 @@ a.card:hover .ico{transform:translateY(-4px) rotate(-6deg) scale(1.06)}
 dl{margin:0}
 dt{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-top:14px}
 dd{margin:2px 0 0}
-.intro{max-width:70ch;color:var(--mut);margin:0 0 22px}
+.intro{color:var(--mut);margin:0 0 22px}
 .note{color:var(--mut);margin:16px 0 0;font-size:15px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
 .slot{border:2px dashed var(--line);border-radius:var(--r);min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:16px;color:var(--mut);background:var(--card);font-size:14px}
@@ -294,5 +319,15 @@ dd{margin:2px 0 0}
   .hero.home.car{padding:40px 0 28px}
   .wa span{display:none}.wa{padding:14px}
 }
-@media print{.bar,.top,.wa,.cta,.burger{display:none}.hero{background:none;color:#000}}
+/* Barre d'actions fixe en bas d'écran, sur téléphone seulement (remplace le bouton WhatsApp flottant) */
+.barre-mobile{display:none}
+@media (max-width:560px){
+  .barre-mobile{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(15,42,74,.1)}
+  .barre-mobile a{display:grid;place-items:center;min-height:44px;border-radius:10px;border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:14px}
+  .barre-mobile a.principal{background:var(--gold);border-color:var(--gold);color:#1b1500}
+  .wa{display:none}
+  .cons-bar{bottom:76px}
+  .legal{padding-bottom:90px}
+}
+@media print{.barre-mobile,.bar,.top,.wa,.cta,.burger{display:none}.hero{background:none;color:#000}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}

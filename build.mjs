@@ -1,5 +1,6 @@
 // Générateur du site AUDICCOM (maquette). Usage : node build.mjs  -> écrit dans ./site
-import { mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync, readFileSync, copyFileSync, cpSync, existsSync, rmSync } from "node:fs";
 
 // ---- À CONFIRMER AVEC LE CABINET (valeurs provisoires) ----
 const C = {
@@ -10,7 +11,7 @@ const C = {
   adresse: "Immeuble Saphir Center, Cocody, Abidjan",
   bp: "01 BP 5536 Abidjan 01",
   whatsapp: "+225 00 00 00 00 00", // numéro WhatsApp Business du cabinet (PLACEHOLDER)
-  url: "https://www.audiccom.net", // domaine définitif (NON VÉRIFIÉ)
+  url: "https://audiccom.com", // domaine définitif (indiqué par l'utilisateur ; pas encore branché sur le site)
   analytics: { ga4: "" }, // Google Analytics 4 : coller l'ID de mesure "G-XXXXXXXXXX" ici (vide = aucune mesure, aucune bannière)
   enLigne: false, // false = maquette : noindex + robots.txt "Disallow". Passer à true à la mise en production.
 };
@@ -60,12 +61,14 @@ const NAV = [
     ["audit.html", "Audit"],
     ["conseil-organisation.html", "Conseil & organisation"],
     ["commerce.html", "Commerce"],
+    ["catalogue.html", "Catalogue des formations"],
   ]],
   ["financement-fdfp.html", "Financement FDFP"],
   ["partenaires-evenements.html", "Événements"],
   ["a-propos.html", "À propos", [
     ["a-propos.html", "Le cabinet"],
     ["mot-du-gerant.html", "Mot du Gérant"],
+    ["faq.html", "Questions fréquentes"],
   ]],
 ];
 
@@ -102,6 +105,8 @@ const heroCarousel = () => {
     ["agenda", "calendar", "Agenda", "Séances de formation et événements", "Calendrier des sessions, partenaires et rendez-vous du cabinet.", "partenaires-evenements.html", "Voir l'agenda"],
   ];
   const n = slides.length + 1;
+  // Photos de fond, une par diapositive, dans le même ordre (sources : src/fonds/SOURCES.txt).
+  const fonds = `<div class="car-fonds" aria-hidden="true">${["accueil", "formation", "audit", "conseil", "commerce", "accueil", "agenda"].map((f, i) => `<img src="assets/fonds/${f}.jpg" alt=""${i ? "" : ' class="on"'}>`).join("")}</div>`;
   const first = `<div class="car-slide" data-acc="" role="group" aria-roledescription="diapositive" aria-label="1 sur ${n}"><div class="cs-text"><p class="kicker">Abidjan · Côte d'Ivoire</p>
 <h1>La clef pour votre <em>performance</em>.</h1>
 <p class="lead">Audit, conseil, formation et commerce : nous aidons les entreprises et les institutions à structurer leurs équipes et leurs méthodes.</p>
@@ -109,15 +114,16 @@ const heroCarousel = () => {
 <img class="herologo" src="assets/logo.jpg" alt="Logo AUDICCOM : audit, conseil, formation, commerce" width="240" height="240"></div>`;
   const rest = slides.map(([acc, ico, k, t, d, href, lab], i) => `<div class="car-slide" data-acc="${acc}" role="group" aria-roledescription="diapositive" aria-label="${i + 2} sur ${n}"><div class="cs-text"><p class="kicker">${k}</p><h2 class="h1">${t}</h2><p class="lead">${d}</p><div class="actions"><a class="btn btn-gold" href="${href}">${lab}</a><a class="btn btn-ghost" href="contact.html">Demander un devis</a></div></div><span class="bigico" aria-hidden="true">${ICONS[ico]}</span></div>`);
   const dots = Array.from({ length: n }, (_, i) => `<button type="button" aria-label="Aller à la diapositive ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("");
-  return `<header class="hero home car" aria-roledescription="carrousel" aria-label="À la une"><div class="wrap"><div class="car-view" tabindex="0"><div class="car-track">${[first, ...rest].join("")}</div></div>
+  return `<header class="hero home car" aria-roledescription="carrousel" aria-label="À la une">${fonds}<div class="wrap"><div class="car-view" tabindex="0"><div class="car-track">${[first, ...rest].join("")}</div></div>
 <div class="car-ctl"><div class="car-dots">${dots}</div></div></div></header>`;
 };
 // Étapes numérotées.
 const steps = (items) =>
   `<ol class="steps">${items.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol>`;
-// Questions / réponses dépliables.
-const faq = (items) =>
-  `<div class="faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`;
+// Questions / réponses dépliables. Les questions thématiques sont reprises sur la page FAQ.
+let FAQS = [], MODULES = [];
+const faq = (items, theme) => (theme && FAQS.push([theme, items]),
+  `<div class="faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`);
 // Section de page : titre, contenu, variante de fond, surtitre, ancre.
 const section = (title, inner, cls = "", kicker = "", id = "") =>
   `<section class="sec ${cls}"${id ? ` id="${id}"` : ""}><div class="wrap">${kicker ? `<p class="kicker">${kicker}</p>` : ""}${title ? `<h2>${title}</h2>` : ""}${inner}</div></section>`;
@@ -162,7 +168,7 @@ const portrait = () => `<figure class="portrait"><img src="assets/gerant.jpg" al
 // Extrait affiché sur l'accueil, avec renvoi vers la page complète.
 const motExtrait = () => `<div class="mot">${portrait()}<div><p class="kicker">Mot du Gérant</p><h2>Votre performance, notre engagement</h2><blockquote><p>${MOT[0]}</p><p>${MOT[4]}</p></blockquote><a class="btn btn-navy" href="mot-du-gerant.html">Lire le mot du Gérant</a></div></div>`;
 // Lettre complète de la page dédiée.
-const motComplet = () => `<div class="mot mot-full">${portrait()}<article class="letter"><p class="salut">Chers clients et partenaires,</p>${MOT.map((p) => `<p>${p}</p>`).join("")}<p>Je vous remercie pour votre confiance.</p><p class="sign">AUDICCOM, la clef pour votre performance !</p><p class="auteur"><b>Marius YAMEOGO</b><br>Gérant</p><div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-line" href="a-propos.html">Découvrir le cabinet</a></div></article></div>`;
+const motComplet = () => `<div class="mot mot-full">${portrait()}<article class="letter"><p class="salut">Chers clients et partenaires,</p>${MOT.map((p) => `<p>${p}</p>`).join("")}<p>Je vous remercie pour votre confiance.</p><p class="sign">AUDICCOM, la clef pour votre performance !</p><div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-line" href="a-propos.html">Découvrir le cabinet</a></div></article></div>`;
 
 const ga = () => C.analytics.ga4
   ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${C.analytics.ga4}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});gtag('js',new Date());gtag('config','${C.analytics.ga4}',{anonymize_ip:true});</script>`
@@ -179,8 +185,8 @@ const pied = () => {
 <div class="foot-id"><a class="logo light" href="index.html"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
 <p>Audit, conseil, formation et commerce. Cabinet habilité par le FDFP.</p></div>
 ${liens("Services", [["formation.html", "Formation"], ["audit.html", "Audit"], ["conseil-organisation.html", "Conseil &amp; organisation"], ["commerce.html", "Commerce"]])}
-${liens("Formations", [["formation-management-qualite.html", "Management de la qualité"], ["formation-ressources-humaines.html", "Ressources humaines"], ["formation-gestion-de-projet.html", "Gestion de projet"], ["financement-fdfp.html", "Financement FDFP"]])}
-${liens("Le cabinet", [["a-propos.html", "À propos"], ["mot-du-gerant.html", "Mot du Gérant"], ["partenaires-evenements.html", "Partenaires &amp; événements"], ["contact.html", "Contact"]])}
+${liens("Formations", [["formation-management-qualite.html", "Management de la qualité"], ["formation-ressources-humaines.html", "Ressources humaines"], ["formation-gestion-de-projet.html", "Gestion de projet"], ["catalogue.html", "Catalogue des formations"], ["financement-fdfp.html", "Financement FDFP"]])}
+${liens("Le cabinet", [["a-propos.html", "À propos"], ["mot-du-gerant.html", "Mot du Gérant"], ["partenaires-evenements.html", "Partenaires &amp; événements"], ["faq.html", "Questions fréquentes"], ["contact.html", "Contact"]])}
 <div class="foot-col"><h2>Contact</h2><address><p>${lieu}<span>${C.adresse}<br>${C.bp}</span></p><p>${fixe}<a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a></p><p>${mail}<a href="mailto:${C.email}">${C.email}</a></p></address></div>
 </div><div class="wrap legal"><span>© ${new Date().getFullYear()} ${C.nom} Sarl</span><a href="mentions-legales.html">Mentions légales et confidentialité</a>${C.enLigne ? "" : "<span>Maquette de proposition – coordonnées et contenus à valider.</span>"}</div></footer>`;
 };
@@ -194,7 +200,49 @@ const ldOrg = () => JSON.stringify({
 });
 
 // Assemble une page complète (en-tête, menu, contenu, pied) et l'écrit, en français ou en anglais.
+// ---------- PHOTOS ET VIDÉOS ----------
+// Les fichiers déposés dans src/medias/ (voir LISEZMOI.txt) remplissent les emplacements au prochain build.
+const MEDIAS = {
+  "index.html": ["accueil", "En images", "La vie du cabinet", "Photo d'une activité d'AUDICCOM", true],
+  "formation.html": ["formation", "En salle", "Nos sessions de formation", "Photo d'une session de formation", false],
+  "a-propos.html": ["equipe", "Le cabinet", "L'équipe en images", "Photo de l'équipe AUDICCOM", false],
+  "partenaires-evenements.html": ["evenement", "Galerie", "Nos événements en images", "Photo d'un événement AUDICCOM", true],
+};
+const fichier = (nom, exts) => exts.map((e) => `${nom}.${e}`).find((f) => existsSync(`src/medias/${f}`));
+const IMG = ["jpg", "png", "webp"];
+function medias(file) {
+  if (!MEDIAS[file]) return "";
+  const [cle, kicker, titre, alt, avecVideo] = MEDIAS[file];
+  const vide = (t) => (C.enLigne ? "" : `<div class="media-vide"><b>${t}</b><small>Emplacement réservé</small></div>`);
+  const photos = [1, 2, 3].map((n) => {
+    const f = fichier(`${cle}-${n}`, IMG);
+    return f ? `<figure class="media"><img src="assets/medias/${f}" alt="${alt}" loading="lazy"></figure>` : vide("Photo à venir");
+  }).join("");
+  let video = "";
+  if (avecVideo) {
+    const v = fichier(`${cle}-video`, ["mp4"]), p = fichier(`${cle}-video`, IMG);
+    video = v ? `<video class="media-video" controls preload="metadata" playsinline${p ? ` poster="assets/medias/${p}"` : ""} src="assets/medias/${v}"></video>` : vide("Vidéo à venir").replace("media-vide", "media-vide large");
+  }
+  return photos || video ? section(titre, `<div class="medias">${photos}${video}</div>`, "", kicker) : "";
+}
+
+// Photo de fond du bandeau de chaque page (fichiers de src/fonds/).
+const FONDS = {
+  "formation.html": "formation", "formation-management-qualite.html": "formation", "formation-ressources-humaines.html": "conseil",
+  "formation-gestion-de-projet.html": "formation", "catalogue.html": "formation", "audit.html": "audit", "mentions-legales.html": "audit",
+  "conseil-organisation.html": "conseil", "a-propos.html": "conseil", "commerce.html": "commerce", "contact.html": "commerce",
+  "partenaires-evenements.html": "agenda",
+};
+
+// Numéro de version ajouté à l'adresse des styles et scripts : le navigateur recharge dès que le fichier change,
+// au lieu de garder une ancienne copie qui abîme l'affichage.
+const version = (f) => createHash("md5").update(readFileSync(`src/${f}`)).digest("hex").slice(0, 8);
+
 function page(file, title, desc, body, active) {
+  // la galerie se place juste avant le bandeau d'appel à l'action
+  const bandeau = body.indexOf('<section class="cta">');
+  if (bandeau >= 0) body = body.slice(0, bandeau) + medias(file) + body.slice(bandeau);
+  body = body.replace('<header class="hero">', `<header class="hero photo"><div class="car-fonds" aria-hidden="true"><img class="on" src="assets/fonds/${FONDS[file] || "accueil"}.jpg" alt=""></div>`);
   const en = LANG === "en";
   const slug = file === "index.html" ? "" : file;
   const nav = NAV.map(([h, t, sub]) =>
@@ -208,7 +256,7 @@ function page(file, title, desc, body, active) {
 <meta name="robots" content="${C.enLigne ? "index,follow" : "noindex,nofollow"}"><meta name="theme-color" content="#0f2a4a">
 <link rel="canonical" href="${C.url}/${en ? "en/" : ""}${slug}"><link rel="alternate" hreflang="fr" href="${C.url}/${slug}"><link rel="alternate" hreflang="en" href="${C.url}/en/${slug}"><link rel="alternate" hreflang="x-default" href="${C.url}/${slug}">
 <meta property="og:type" content="website"><meta property="og:locale" content="${en ? "en_US" : "fr_CI"}"><meta property="og:site_name" content="${C.nom}"><meta property="og:title" content="${title} | ${C.nom}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${C.url}/${en ? "en/" : ""}${slug}"><meta property="og:image" content="${C.url}/assets/logo.jpg">
-<link rel="icon" href="assets/logo.jpg"><link rel="apple-touch-icon" href="assets/logo.jpg"><link rel="stylesheet" href="assets/style.css">${ga()}${file === "index.html" ? `<script type="application/ld+json">${ldOrg()}</script>` : ""}</head><body data-acc="${(file.match(/^(audit|conseil|formation|commerce)/) || [, ""])[1]}">
+<link rel="icon" href="assets/logo.jpg"><link rel="apple-touch-icon" href="assets/logo.jpg"><link rel="stylesheet" href="assets/style.css?v=${version("style.css")}">${ga()}${file === "index.html" ? `<script type="application/ld+json">${ldOrg()}</script>` : ""}</head><body data-acc="${(file.match(/^(audit|conseil|formation|commerce)/) || [, ""])[1]}">
 <a class="skip" href="#contenu">Aller au contenu</a>
 <div class="top"><div class="wrap"><span>${C.adresse}</span><span><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a> · <a href="mailto:${C.email}">${C.email}</a></span></div></div>
 <header class="bar"><div class="wrap">
@@ -219,13 +267,15 @@ function page(file, title, desc, body, active) {
 <main id="contenu">${body}</main>
 ${pied()}
 <a class="wa" href="https://wa.me/${digits(C.whatsapp)}?text=${encodeURIComponent(en ? "Hello AUDICCOM, I would like some information." : "Bonjour AUDICCOM, je souhaite un renseignement.")}" rel="noopener" target="_blank" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1.1-1.4-1.9-1-.9.7a3.6 3.6 0 0 1-1.7-1.7l.7-.9-1-1.9z"/></svg><span>WhatsApp</span></a>
-<script src="assets/app.js"></script>${file === "index.html" ? `<script src="assets/hero3d-boot.js" data-base="${en ? "../" : ""}" defer></script>` : ""}</body></html>`;
+<nav class="barre-mobile" aria-label="Contact rapide"><a href="tel:${C.tel.replace(/\s/g, "")}">Appeler</a><a href="https://wa.me/${digits(C.whatsapp)}" rel="noopener" target="_blank">WhatsApp</a><a class="principal" href="contact.html">Demander un devis</a></nav>
+<script src="assets/app.js?v=${version("app.js")}"></script>${file === "index.html" ? `<script src="assets/hero3d-boot.js" data-base="${en ? "../" : ""}" defer></script>` : ""}</body></html>`;
   const dir = en ? `${OUT}/en` : OUT;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/${file}`, en ? translateHtml(html).replace(/(href|src)="assets\//g, '$1="../assets/') : html);
+  writeFileSync(`${dir}/${file}`, en ? translateHtml(html).replace(/(href|src|poster)="assets\//g, '$1="../assets/') : html);
 }
 
 function buildPages() {
+FAQS = []; MODULES = []; // remis à zéro pour chaque langue
 // ---------- ACCUEIL ----------
 page("index.html", "Cabinet de formation, audit et conseil à Abidjan",
   "AUDICCOM, cabinet de formation, d'audit et de conseil en organisation et management à Abidjan, habilité par le FDFP.",
@@ -266,18 +316,18 @@ page("formation.html", "Formations professionnelles",
     ["Les formations sont-elles prises en charge ?", "Le cabinet est habilité par le FDFP. Selon votre situation (entreprise contributrice, plan de formation), un financement complémentaire est possible. Voir la page Financement FDFP."],
     ["Peut-on demander une formation sur mesure ?", "Oui. Nous concevons des programmes dédiés à votre secteur et à vos enjeux, en intra-entreprise."],
     ["Recevra-t-on une attestation ?", "Une attestation de formation est remise à l'issue de chaque session."],
-  ]))
+  ], "Formation"))
   + cta("Un besoin de formation ?", "Dites-nous qui vous souhaitez former et sur quel sujet : nous vous proposons un programme et un devis."), "formation.html");
 
 // ---------- FORMATIONS détaillées ----------
 const formation = (file, titre, desc, accroche, publics, objectifs, modules, faqs) =>
-  page(file, titre, desc,
+  (MODULES.push([file, titre, modules]), page(file, titre, desc,
     hero("Formation", titre, accroche, crumbs(["formation.html", "Formation"], [null, titre]), "", "formation")
     + section("", split(
       `<h2>Objectifs</h2>${ul(objectifs)}<h2>Programme (exemples de modules)</h2><div class="mods">${modules.map(([t, d]) => `<div class="mod"><h3>${t}</h3><p>${d}</p></div>`).join("")}</div>`,
       side("En bref", `<dl><dt>Public</dt><dd>${publics}</dd><dt>Formats</dt><dd>Inter ou intra-entreprise</dd><dt>Méthode</dt><dd>Apports, cas pratiques, échanges</dd><dt>Durée</dt><dd>À définir selon le besoin</dd></dl><a class="btn btn-gold btn-block" href="contact.html?service=${encodeURIComponent("Formation – " + titre)}#devis">Demander le programme</a>`) + fdfpNote))
-    + section("Questions fréquentes", faq(faqs), "alt")
-    + cta("Former vos équipes", "Demandez le programme détaillé, les dates de session ou un devis intra-entreprise."), "formation.html");
+    + section("Questions fréquentes", faq(faqs, titre), "alt")
+    + cta("Former vos équipes", "Demandez le programme détaillé, les dates de session ou un devis intra-entreprise."), "formation.html"));
 
 formation("formation-management-qualite.html", "Management de la qualité",
   "Formation au management de la qualité à Abidjan : démarche qualité, ISO 9001, audit interne, amélioration continue.",
@@ -311,7 +361,7 @@ page("audit.html", "Audit organisationnel et opérationnel",
     `<h2>Ce que nous auditons</h2>${cards([["Organisation & gouvernance", "Structure, rôles, délégations, circuits de décision."], ["Processus & procédures", "Fonctionnement réel, écarts, points de blocage."], ["Ressources humaines", "Pratiques RH, dossiers du personnel, conformité."], ["Système qualité", "Audit interne, conformité aux exigences, plans d'action."]], 2)}`,
     side("Livrables", ul(["Rapport d'audit synthétique", "Constats classés par niveau de risque", "Plan d'actions priorisé", "Restitution à la direction"])) + side("Pour qui ?", `<p>Entreprises, associations, ONG et institutions qui veulent mesurer leurs pratiques ou se préparer à un contrôle.</p>`)))
   + section("Notre démarche", steps([["Cadrage", "Objectifs, périmètre, calendrier, interlocuteurs."], ["Collecte", "Entretiens, observation, revue documentaire."], ["Analyse", "Constats, causes, niveau de risque."], ["Restitution", "Rapport et plan d'actions présentés à la direction."]]), "alt")
-  + section("Questions fréquentes", faq([["Cet audit remplace-t-il un commissariat aux comptes ?", "Non. Il s'agit d'un audit d'organisation et de pratiques ; il ne remplace pas l'audit légal des comptes."], ["Combien de temps dure une mission ?", "De quelques jours à plusieurs semaines selon le périmètre, précisé dans la proposition."], ["Nos informations restent-elles confidentielles ?", "Oui, nos missions sont encadrées par un engagement de confidentialité."]]))
+  + section("Questions fréquentes", faq([["Cet audit remplace-t-il un commissariat aux comptes ?", "Non. Il s'agit d'un audit d'organisation et de pratiques ; il ne remplace pas l'audit légal des comptes."], ["Combien de temps dure une mission ?", "De quelques jours à plusieurs semaines selon le périmètre, précisé dans la proposition."], ["Nos informations restent-elles confidentielles ?", "Oui, nos missions sont encadrées par un engagement de confidentialité."]], "Audit"))
   + cta("Faire auditer votre organisation", "Précisez votre contexte et le périmètre souhaité : nous vous répondons avec une proposition."), "audit.html");
 
 // ---------- CONSEIL ----------
@@ -322,7 +372,7 @@ page("conseil-organisation.html", "Conseil en organisation et management",
     `<h2>Nos accompagnements</h2>${cards([["Diagnostic organisationnel", "État des lieux, forces, dysfonctionnements, priorités."], ["Organigramme & fiches de poste", "Rôles, responsabilités, circuits de décision."], ["Procédures & manuel", "Formalisation des processus clés."], ["Tableaux de bord", "Indicateurs et rituels de pilotage."], ["Démarche qualité", "Préparation et suivi d'un système de management de la qualité."], ["Accompagnement du changement", "Communication, formation, appropriation par les équipes."]], 2)}`,
     side("Ce que vous obtenez", ul(["Une organisation lisible", "Des procédures utilisables", "Des équipes alignées", "Un pilotage par les chiffres"])) + side("Pour qui ?", `<p>Dirigeants de PME, directions générales, associations, ONG et structures en croissance.</p>`)))
   + section("Déroulement d'une mission", steps([["Diagnostic", "Comprendre votre situation et fixer les priorités."], ["Conception", "Construire l'organisation et les outils cibles."], ["Déploiement", "Mettre en place avec vos équipes."], ["Suivi", "Mesurer les résultats et ajuster."]]), "alt")
-  + section("Questions fréquentes", faq([["Intervenez-vous jusqu'à la mise en œuvre ?", "Oui, l'accompagnement peut couvrir le diagnostic, la conception et le déploiement, avec transfert de compétences."], ["Peut-on combiner conseil et formation ?", "C'est même recommandé : former vos équipes aux nouvelles méthodes facilite leur adoption."]]))
+  + section("Questions fréquentes", faq([["Intervenez-vous jusqu'à la mise en œuvre ?", "Oui, l'accompagnement peut couvrir le diagnostic, la conception et le déploiement, avec transfert de compétences."], ["Peut-on combiner conseil et formation ?", "C'est même recommandé : former vos équipes aux nouvelles méthodes facilite leur adoption."]], "Conseil & organisation"))
   + cta(), "conseil-organisation.html");
 
 // ---------- COMMERCE ---------- (contenu provisoire : le logo affiche « Commerce », périmètre exact à confirmer)
@@ -333,7 +383,7 @@ page("commerce.html", "Commerce et développement commercial",
     `<h2>Nos appuis</h2>${cards([["Stratégie commerciale", "Cibles, positionnement, offre et politique de prix."], ["Organisation de la vente", "Processus de prospection, suivi des clients, objectifs."], ["Outils et tableaux de bord", "Fichier clients, suivi des ventes, indicateurs."], ["Formation des équipes", "Techniques de vente, relation client, négociation.", "formation.html"]], 2)}`,
     side("Pour qui ?", `<p>Commerçants, PME, distributeurs, start-ups et structures qui souhaitent structurer et développer leurs ventes.</p>`) + side("Ce que vous obtenez", ul(["Une offre claire", "Une équipe de vente outillée", "Un suivi chiffré des résultats"]))))
   + section("Notre démarche", steps([["Diagnostic", "Offre, marché, clients, organisation actuelle."], ["Plan d'action", "Priorités, objectifs et moyens."], ["Mise en œuvre", "Outils, formation et accompagnement."], ["Suivi", "Indicateurs et ajustements."]]), "alt")
-  + section("Questions fréquentes", faq([["Quel type de commerce accompagnez-vous ?", "Cette page décrit l'offre générale ; le périmètre précis (négoce, distribution, appui aux commerçants…) sera adapté avec le cabinet."], ["Peut-on lier cet appui à une formation ?", "Oui, un module de formation commerciale peut accompagner la mission."]]))
+  + section("Questions fréquentes", faq([["Quel type de commerce accompagnez-vous ?", "Cette page décrit l'offre générale ; le périmètre précis (négoce, distribution, appui aux commerçants…) sera adapté avec le cabinet."], ["Peut-on lier cet appui à une formation ?", "Oui, un module de formation commerciale peut accompagner la mission."]], "Commerce"))
   + cta("Développer vos ventes", "Présentez votre activité et vos objectifs : nous vous proposons un accompagnement adapté."), "commerce.html");
 
 // ---------- FDFP ----------
@@ -344,7 +394,7 @@ page("financement-fdfp.html", "Financement de la formation (FDFP)",
   + section("Bon à savoir", split(
     `<p>Les conditions de prise en charge (entreprise contributrice, délais de dépôt, taux) sont fixées par le FDFP et peuvent évoluer. Nous vous accompagnons pour vérifier votre situation avant l'inscription.</p>`,
     `<div class="panel"><h3>À vérifier avec le FDFP</h3>${ul(["Votre éligibilité", "Les dates limites de dépôt du plan", "Les pièces à fournir"])}<a class="more" href="https://fdfp.ci" rel="noopener" target="_blank">Site du FDFP →</a></div>`), "alt")
-  + section("Questions fréquentes", faq([["La prise en charge est-elle automatique ?", "Non, elle dépend de votre situation et des règles du FDFP. Nous vous aidons à la vérifier."], ["Quelles formations sont concernées ?", "Les formations de notre catalogue peuvent être proposées dans le cadre de votre plan de formation ; confirmation au cas par cas."]]))
+  + section("Questions fréquentes", faq([["La prise en charge est-elle automatique ?", "Non, elle dépend de votre situation et des règles du FDFP. Nous vous aidons à la vérifier."], ["Quelles formations sont concernées ?", "Les formations de notre catalogue peuvent être proposées dans le cadre de votre plan de formation ; confirmation au cas par cas."]], "Financement FDFP"))
   + cta("Vérifier votre éligibilité", "Contactez-nous avec le nom de votre entreprise et le nombre d'agents à former."), "financement-fdfp.html");
 
 
@@ -391,6 +441,22 @@ page("mot-du-gerant.html", "Mot du Gérant",
   + section("", motComplet())
   + cta(), "mot-du-gerant.html");
 
+// ---------- CATALOGUE ---------- (mêmes modules « exemples » que les pages de formation)
+page("catalogue.html", "Catalogue des formations",
+  "Les modules de formation d'AUDICCOM à Abidjan : qualité, ressources humaines et gestion de projet.",
+  hero("Formation", "Catalogue des formations", "Choisissez un domaine, puis demandez le programme du module qui vous intéresse.", crumbs(["formation.html", "Formation"], [null, "Catalogue"]), "", "formation")
+  + section("", `<p class="intro">Modules donnés à titre d'exemple : durées, dates et tarifs sont précisés dans le programme remis.</p>
+<div class="filtres" role="group" aria-label="Filtrer par domaine"><button type="button" data-f="" aria-pressed="true">Tous les domaines</button>${MODULES.map(([f, t]) => `<button type="button" data-f="${f}" aria-pressed="false">${t}</button>`).join("")}</div>
+<div class="grid g3">${MODULES.flatMap(([f, t, mods]) => mods.map(([m, d]) => `<article class="card module" data-d="${f}"><p class="kicker">${t}</p><h3>${m}</h3><p>${d}</p><a class="more" href="contact.html?service=${encodeURIComponent("Formation – " + t)}#devis">Demander le programme →</a></article>`)).join("")}</div>`)
+  + cta("Une formation sur mesure ?", "Décrivez vos besoins : nous construisons un programme pour vos équipes."), "catalogue.html");
+
+// ---------- QUESTIONS FRÉQUENTES ----------
+page("faq.html", "Questions fréquentes",
+  "Réponses aux questions fréquentes sur les formations, l'audit, le conseil et le financement FDFP.",
+  hero("Aide", "Questions fréquentes", "Formations, audit, conseil, commerce et financement : les réponses réunies sur une page.", crumbs([null, "Questions fréquentes"]), "", "check")
+  + section("", FAQS.map(([t, items]) => `<h2>${t}</h2>${faq(items)}`).join(""))
+  + cta("Vous ne trouvez pas votre réponse ?", "Posez-nous votre question : nous vous répondons."), "faq.html");
+
 // ---------- CONTACT ----------
 page("contact.html", "Contact et demande de devis",
   "Contactez AUDICCOM à Abidjan pour une formation, un audit ou une mission de conseil.",
@@ -401,6 +467,7 @@ page("contact.html", "Contact et demande de devis",
 <label>Entreprise / organisation<input name="org" autocomplete="organization"></label>
 <div class="two"><label>Téléphone<input name="tel" type="tel" autocomplete="tel"></label><label>Email *<input name="email" type="email" required autocomplete="email"></label></div>
 <label>Service concerné<select name="service"><option>Formation – Management de la qualité</option><option>Formation – Gestion des ressources humaines</option><option>Formation – Gestion de projet</option><option>Audit</option><option>Conseil & organisation</option><option>Commerce</option><option>Financement FDFP</option><option>Autre</option></select></label>
+<div class="two"><label>Rendez-vous<select name="rdv"><option>Pas pour le moment</option><option>Oui, un rappel téléphonique</option><option>Oui, un rendez-vous au cabinet</option></select></label><label>Date souhaitée<input name="date" type="date"></label></div>
 <label>Votre besoin *<textarea name="msg" rows="5" required></textarea></label>
 <label class="cons"><input type="checkbox" name="cons" required> J'accepte que ces informations soient utilisées pour traiter ma demande (voir <a href="mentions-legales.html">confidentialité</a>). *</label>
 <button class="btn btn-gold" type="submit">Envoyer ma demande</button>
@@ -435,9 +502,12 @@ LANG = "fr";
 // Les sources se modifient dans src/ ; le build les recopie dans site/assets/.
 for (const f of ["style.css", "app.js", "gerant.jpg"]) copyFileSync(`src/${f}`, `${OUT}/assets/${f}`);
 cpSync("src/icones", `${OUT}/assets/icones`, { recursive: true });
+cpSync("src/fonds", `${OUT}/assets/fonds`, { recursive: true, filter: (f) => !f.endsWith(".txt") });
+rmSync(`${OUT}/assets/medias`, { recursive: true, force: true });
+cpSync("src/medias", `${OUT}/assets/medias`, { recursive: true, filter: (f) => !f.endsWith(".txt") });
 
 // ---------- ROBOTS + SITEMAP ----------
-const PAGES = ["index.html", "formation.html", "formation-management-qualite.html", "formation-ressources-humaines.html", "formation-gestion-de-projet.html", "audit.html", "conseil-organisation.html", "commerce.html", "financement-fdfp.html", "partenaires-evenements.html", "a-propos.html", "mot-du-gerant.html", "contact.html", "mentions-legales.html"];
+const PAGES = ["index.html", "formation.html", "formation-management-qualite.html", "formation-ressources-humaines.html", "formation-gestion-de-projet.html", "audit.html", "conseil-organisation.html", "commerce.html", "financement-fdfp.html", "partenaires-evenements.html", "a-propos.html", "mot-du-gerant.html", "catalogue.html", "faq.html", "contact.html", "mentions-legales.html"];
 writeFileSync(`${OUT}/robots.txt`, C.enLigne ? `User-agent: *\nAllow: /\nSitemap: ${C.url}/sitemap.xml\n` : `User-agent: *\nDisallow: /\n`);
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.flatMap((p) => ["", "en/"].map((d) => `<url><loc>${C.url}/${d}${p === "index.html" ? "" : p}</loc></url>`)).join("\n")}\n</urlset>\n`);
 

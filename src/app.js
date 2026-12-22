@@ -12,6 +12,8 @@ document.querySelectorAll('.sub-btn').forEach(x=>x.addEventListener('click',()=>
 // ou navigue au clavier ; il est désactivé si l'appareil demande de réduire les animations.
 const cv=document.querySelector('.car');
 if(cv){const tr=cv.querySelector('.car-track'),sl=[...tr.children],dots=[...cv.querySelectorAll('.car-dots button')],vw=cv.querySelector('.car-view');
+const fonds=[...cv.querySelectorAll('.car-fonds img')];
+document.addEventListener('hero:slide',e=>fonds.forEach((f,k)=>f.classList.toggle('on',k===e.detail)));
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let i=0,t=null;
 const go=n=>{i=(n+sl.length)%sl.length;document.dispatchEvent(new CustomEvent('hero:slide',{detail:i}));tr.style.transform='translateX(-'+i*100+'%)';dots.forEach((d,k)=>k===i?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));sl.forEach((x,k)=>x.querySelectorAll('a').forEach(a=>a.tabIndex=k===i?0:-1))};
@@ -44,7 +46,7 @@ document.body.appendChild(b)}})();
 const f=document.getElementById('devis');
 if(f){const q=new URLSearchParams(location.search).get('service');if(q){[...f.service.options].forEach(o=>{if(o.text===q)o.selected=true})}
 f.addEventListener('submit',e=>{e.preventDefault();if(!f.checkValidity()){f.reportValidity();return}
-const d=new FormData(f);const body=(EN?'Name : ':'Nom : ')+d.get('nom')+(EN?'\nOrganisation : ':'\nOrganisation : ')+d.get('org')+(EN?'\nPhone : ':'\nTéléphone : ')+d.get('tel')+'\nEmail : '+d.get('email')+'\nService : '+d.get('service')+'\n\n'+d.get('msg');
+const d=new FormData(f);const body=(EN?'Name : ':'Nom : ')+d.get('nom')+(EN?'\nOrganisation : ':'\nOrganisation : ')+d.get('org')+(EN?'\nPhone : ':'\nTéléphone : ')+d.get('tel')+'\nEmail : '+d.get('email')+'\nService : '+d.get('service')+(EN?'\nMeeting : ':'\nRendez-vous : ')+d.get('rdv')+(d.get('date')?' ('+d.get('date')+')':'')+'\n\n'+d.get('msg');
 if(window.gtag)gtag('event','generate_lead',{service:d.get('service')});f.querySelector('.ok').hidden=false;location.href='mailto:'+f.dataset.to+'?subject='+encodeURIComponent((EN?'Request – ':'Demande – ')+d.get('service'))+'&body='+encodeURIComponent(body)})}
 
 // ---- Carte d'accès : l'iframe Google Maps est créée seulement après le clic ----
@@ -54,3 +56,8 @@ f.src='https://maps.google.com/maps?q='+c.dataset.q+'&z=16&hl='+(EN?'en':'fr')+'
 f.title=EN?'Map: AUDICCOM office in Cocody, Abidjan':'Carte : siège d’AUDICCOM à Cocody, Abidjan';
 f.referrerPolicy='no-referrer-when-downgrade';f.allowFullscreen=true;
 c.replaceChildren(f)}));
+
+// ---- Catalogue : filtre des modules par domaine ----
+document.querySelectorAll('.filtres button').forEach(x=>x.addEventListener('click',()=>{
+document.querySelectorAll('.filtres button').forEach(o=>o.setAttribute('aria-pressed',o===x));
+document.querySelectorAll('.module').forEach(m=>m.hidden=!!x.dataset.f&&m.dataset.d!==x.dataset.f)}));
