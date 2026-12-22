@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-22 (6) : logo 3D sur toutes les diapositives, à 55 % d'opacité. Publié.
 - 2026-12-22 (5) : publication de tout ce qui précède (entrées « non publié » désormais en ligne), à la demande de l'utilisateur.
 - 2026-12-22 (4) : une seule police sur tout le site (sans empattement, titres compris) ; paragraphes d'introduction en pleine largeur. Non publié.
 - 2026-12-22 (3) : corrigé le logo 3D qui recouvrait le texte d'accueil entre 900 et 1100 px de large. Non publié.

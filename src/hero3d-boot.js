@@ -16,7 +16,7 @@
     s.crossOrigin = "anonymous";
     s.onload = function () {
       var s2 = document.createElement("script");
-      s2.src = base + "assets/hero3d.js";
+      s2.src = base + "assets/hero3d.js?v=" + ((cs && cs.getAttribute("data-v")) || "");
       document.body.appendChild(s2);
     };
     document.head.appendChild(s);

@@ -131,7 +131,7 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 .car-dots button[aria-current=true]{background:var(--gold);width:30px}
 /* Scène 3D posée à droite du carrousel (chargée sur grand écran uniquement) */
 .h3d{position:absolute;right:0;top:0;height:calc(100% - 64px);width:min(46%,500px);pointer-events:none;opacity:0;transition:opacity 1s}
-.hero.has3d .h3d{opacity:1}
+.hero.has3d .h3d{opacity:.55} /* transparent : la photo reste visible derrière le logo */
 .hero.has3d .herologo{visibility:hidden}
 @media (min-width:900px){.hero.has3d .cs-text{max-width:min(640px,54vw)}.hero.home.car .car-slide{min-height:440px}}
 

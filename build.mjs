@@ -268,7 +268,7 @@ function page(file, title, desc, body, active) {
 ${pied()}
 <a class="wa" href="https://wa.me/${digits(C.whatsapp)}?text=${encodeURIComponent(en ? "Hello AUDICCOM, I would like some information." : "Bonjour AUDICCOM, je souhaite un renseignement.")}" rel="noopener" target="_blank" aria-label="Écrire sur WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.2c0 3 2.8 5.8 5.8 5.8l1.1-1.4-1.9-1-.9.7a3.6 3.6 0 0 1-1.7-1.7l.7-.9-1-1.9z"/></svg><span>WhatsApp</span></a>
 <nav class="barre-mobile" aria-label="Contact rapide"><a href="tel:${C.tel.replace(/\s/g, "")}">Appeler</a><a href="https://wa.me/${digits(C.whatsapp)}" rel="noopener" target="_blank">WhatsApp</a><a class="principal" href="contact.html">Demander un devis</a></nav>
-<script src="assets/app.js?v=${version("app.js")}"></script>${file === "index.html" ? `<script src="assets/hero3d-boot.js" data-base="${en ? "../" : ""}" defer></script>` : ""}</body></html>`;
+<script src="assets/app.js?v=${version("app.js")}"></script>${file === "index.html" ? `<script src="assets/hero3d-boot.js?v=${version("hero3d-boot.js")}" data-base="${en ? "../" : ""}" data-v="${version("hero3d.js")}" defer></script>` : ""}</body></html>`;
   const dir = en ? `${OUT}/en` : OUT;
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/${file}`, en ? translateHtml(html).replace(/(href|src|poster)="assets\//g, '$1="../assets/') : html);

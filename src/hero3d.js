@@ -1,5 +1,5 @@
 /* Objets 3D du carrousel d'accueil (Three.js r128, chargé par hero3d-boot.js).
-   Disque-logo animé de la première diapositive, sur fond transparent. */
+   Disque-logo animé, visible sur toutes les diapositives, sur fond transparent. */
 (function () {
   var T = window.THREE;
   var hero = document.querySelector(".hero.home.car");
@@ -122,8 +122,6 @@
       if (!running) return;
       requestAnimationFrame(loop);
       var t = (performance.now() - t0) / 1000;
-      // le disque n'apparaît que sur la première diapositive
-      cv.style.visibility = active === 0 ? "" : "hidden";
       // animations propres à chaque objet
       g0.rotation.y = Math.sin(t * 0.5) * 0.75 + mx * 0.5; g0.rotation.x = Math.sin(t * 0.3) * 0.08 - my * 0.3;
       var ex = 0.45 + 0.3 * Math.sin(t * 0.7);
