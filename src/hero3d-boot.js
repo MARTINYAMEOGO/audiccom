@@ -1,6 +1,6 @@
 /* Chargement différé de la 3D du carrousel d'accueil.
    Conditions : grand écran, WebGL disponible, animations non réduites.
-   Sinon on garde les visuels de secours (logo / icônes). */
+   Sinon la photo de fond reste seule (le logo figure déjà dans l'en-tête). */
 (function () {
   var cs = document.currentScript;
   var base = (cs && cs.getAttribute("data-base")) || "";

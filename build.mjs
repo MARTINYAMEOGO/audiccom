@@ -9,6 +9,11 @@ const C = {
   // Pages de réseaux sociaux : coller l'adresse complète (https://…). Vide = icône non cliquable en maquette, masquée en ligne.
   facebook: "",
   linkedin: "",
+  // Mentions affichées sous le logo du pied de page. Vide = libellé seul en maquette, ligne masquée en ligne.
+  ifu: "",
+  rccm: "",
+  agrement: "", // numéro d'accréditation / habilitation FDFP
+  horaires: "",
   tel: "+225 00 00 00 00 00",
   email: "contact@audiccom.com",
   adresse: "Immeuble Saphir Center, Cocody, Abidjan",
@@ -113,8 +118,7 @@ const heroCarousel = () => {
   const first = `<div class="car-slide" data-acc="" role="group" aria-roledescription="diapositive" aria-label="1 sur ${n}"><div class="cs-text"><p class="kicker">Abidjan · Côte d'Ivoire</p>
 <h1>La clef pour votre <em>performance</em>.</h1>
 <p class="lead">Audit, conseil, formation et commerce : nous aidons les entreprises et les institutions à structurer leurs équipes et leurs méthodes.</p>
-<div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-ghost" href="formation.html">Voir les formations</a></div></div>
-<img class="herologo" src="assets/logo.jpg" alt="Logo AUDICCOM : audit, conseil, formation, commerce" width="240" height="240"></div>`;
+<div class="actions"><a class="btn btn-gold" href="contact.html">Demander un devis</a><a class="btn btn-ghost" href="formation.html">Voir les formations</a></div></div></div>`;
   const rest = slides.map(([acc, ico, k, t, d, href, lab], i) => `<div class="car-slide" data-acc="${acc}" role="group" aria-roledescription="diapositive" aria-label="${i + 2} sur ${n}"><div class="cs-text"><p class="kicker">${k}</p><h2 class="h1">${t}</h2><p class="lead">${d}</p><div class="actions"><a class="btn btn-gold" href="${href}">${lab}</a><a class="btn btn-ghost" href="contact.html">Demander un devis</a></div></div><span class="bigico" aria-hidden="true">${ICONS[ico]}</span></div>`);
   const dots = Array.from({ length: n }, (_, i) => `<button type="button" aria-label="Aller à la diapositive ${i + 1}"${i === 0 ? ' aria-current="true"' : ""}></button>`).join("");
   return `<header class="hero home car" aria-roledescription="carrousel" aria-label="À la une">${fonds}<div class="wrap"><div class="car-view" tabindex="0"><div class="car-track">${[first, ...rest].join("")}</div></div>
@@ -191,6 +195,14 @@ const reseaux = () => {
   return html ? `<div class="reseaux">${html}</div>` : "";
 };
 
+// Informations légales et horaires du pied de page.
+const infos = () => {
+  const lignes = [["IFU", C.ifu], ["RCCM", C.rccm], ["Accréditation FDFP", C.agrement], ["Horaires", C.horaires]]
+    .filter(([, v]) => v || !C.enLigne)
+    .map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join("");
+  return lignes ? `<dl class="foot-infos">${lignes}</dl>` : "";
+};
+
 const pied = () => {
   const liens = (titre, items) => `<nav class="foot-col" aria-label="${titre}"><h2>${titre}</h2><ul>${items.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
   // petite icône devant chaque coordonnée
@@ -199,8 +211,7 @@ const pied = () => {
   const fixe = ico('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>');
   const mail = ico('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>');
   return `<footer class="foot"><div class="wrap fgrid">
-<div class="foot-id"><a class="logo light" href="index.html"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
-<p>Audit, conseil, formation et commerce. Cabinet habilité par le FDFP.</p></div>
+<div class="foot-id"><a class="logo light" href="index.html"><img src="assets/logo.jpg" alt="" width="62" height="62"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>${infos()}</div>
 ${liens("Services", [["formation.html", "Formation"], ["audit.html", "Audit"], ["conseil-organisation.html", "Conseil &amp; organisation"], ["commerce.html", "Commerce"]])}
 ${liens("Formations", [["formation-management-qualite.html", "Management de la qualité"], ["formation-ressources-humaines.html", "Ressources humaines"], ["formation-gestion-de-projet.html", "Gestion de projet"], ["catalogue.html", "Catalogue des formations"], ["financement-fdfp.html", "Financement FDFP"]])}
 ${liens("Le cabinet", [["a-propos.html", "À propos"], ["mot-du-gerant.html", "Mot du Gérant"], ["partenaires-evenements.html", "Partenaires &amp; événements"], ["faq.html", "Questions fréquentes"], ["contact.html", "Contact"]])}
@@ -277,7 +288,7 @@ function page(file, title, desc, body, active) {
 <a class="skip" href="#contenu">Aller au contenu</a>
 <div class="top"><div class="wrap"><span>${C.adresse}</span><span><a href="tel:${C.tel.replace(/\s/g, "")}">${C.tel}</a> · <a href="mailto:${C.email}">${C.email}</a></span></div></div>
 <header class="bar"><div class="wrap">
-<a class="logo" href="index.html" aria-label="${C.nom} – accueil"><img src="assets/logo.jpg" alt="" width="52" height="52"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
+<a class="logo" href="index.html" aria-label="${C.nom} – accueil"><img src="assets/logo.jpg" alt="" width="62" height="62"><span><b>${C.nom}</b><small>${C.slogan}</small></span></a>
 <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <nav class="nav" id="menu" aria-label="Navigation principale"><ul>${nav}</ul><a class="btn btn-gold btn-sm" href="contact.html">Demander un devis</a><a class="lang" href="${en ? "../" : "en/"}${file}" lang="${en ? "fr" : "en"}" hreflang="${en ? "fr" : "en"}" aria-label="${en ? "Français" : "English"}">${en ? "FR" : "EN"}</a></nav>
 </div></header>

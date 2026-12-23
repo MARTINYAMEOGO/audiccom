@@ -132,7 +132,7 @@
     size();
     loop();
   } catch (err) {
-    // WebGL indisponible : on garde les visuels de secours (logo / icône)
+    // WebGL indisponible : la photo de fond reste seule
     var c0 = hero.querySelector(".h3d"); if (c0) c0.remove();
   }
 })();

@@ -45,7 +45,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 
 /* Texte courant justifié sur tout le site, ordinateur et téléphone (titres, menu et boutons exclus).
    La césure automatique limite les blancs entre les mots quand le navigateur la propose. */
-main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:auto}
+main p,main li,main dd,main blockquote{text-align:justify;hyphens:auto}
 /* éléments courts volontairement centrés ou alignés à gauche */
 .reperes li,.carte-vide p{text-align:center}
 .letter p.salut,.letter p.sign,main .kicker{text-align:left}
@@ -57,7 +57,7 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 .bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);box-shadow:0 6px 20px rgba(15,42,74,.05)}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:74px;gap:16px}
 .logo{display:flex;align-items:center;gap:11px;text-decoration:none;flex:none}
-.logo img{width:52px;height:52px;border-radius:50%;background:#fff;display:block}
+.logo img{width:62px;height:62px;border-radius:50%;background:#fff;display:block}
 .logo b{display:block;font-family:var(--titres);font-size:19px;letter-spacing:.06em;line-height:1.1}
 .logo small{display:block;font-size:11px;color:var(--mut);white-space:nowrap}
 .logo.light b{color:#fff}.logo.light small{color:#9fb0c8}
@@ -118,7 +118,6 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 .car-slide .kicker{color:var(--sc)}
 .car-slide[data-acc=conseil]{--sc:var(--blue)}.car-slide[data-acc=formation]{--sc:#74b0e4}.car-slide[data-acc=commerce]{--sc:var(--green)}
 .car-slide[data-acc=fdfp],.car-slide[data-acc=agenda]{--sc:#fff}
-.herologo{width:min(250px,60vw);height:auto;border-radius:50%;background:#fff;padding:6px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
 .bigico{display:block;width:320px;height:320px;animation:flotte 5s ease-in-out infinite}
 /* léger mouvement vertical des grandes icônes */
 @keyframes flotte{50%{transform:translateY(-12px)}}
@@ -132,8 +131,7 @@ main p,main li,main dd,main blockquote,.foot-id p{text-align:justify;hyphens:aut
 /* Scène 3D posée à droite du carrousel (chargée sur grand écran uniquement) */
 .h3d{position:absolute;right:0;top:0;height:calc(100% - 64px);width:min(46%,500px);pointer-events:none;opacity:0;transition:opacity 1s}
 .hero.has3d .h3d{opacity:.55} /* transparent : la photo reste visible derrière le logo */
-.hero.has3d .herologo{visibility:hidden}
-@media (min-width:900px){.hero.has3d .cs-text{max-width:min(640px,54vw)}.hero.home.car .car-slide{min-height:440px}}
+@media (min-width:900px){.hero.home.car .cs-text{max-width:min(640px,54vw)}.hero.home.car .car-slide{min-height:440px}}
 
 /* ---------- 7. Sections, cartes, étapes, FAQ ---------- */
 .sec{padding:76px 0}
@@ -269,9 +267,12 @@ dd{margin:2px 0 0}
 
 /* ---------- 10. Pied de page, WhatsApp, bannière de consentement ---------- */
 .foot{background:#08172b;color:#b6c3d6;padding-top:56px;font-size:14.5px}
-.fgrid{display:grid;grid-template-columns:1.5fr 1fr 1.15fr 1.1fr 1.35fr;gap:30px}
+.fgrid{display:grid;grid-template-columns:1.85fr .9fr 1.1fr 1.1fr 1.4fr;gap:24px}
 .fgrid>*{min-width:0}
-.foot-id p{margin:16px 0 0;max-width:34ch}
+/* informations légales et horaires, sous le logo : même corps, mêmes couleurs et même rythme que les colonnes */
+.foot-infos{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:18px 0 0 73px;padding-top:14px;border-top:1px solid #1d3354}
+.foot-infos dt{margin:0;font:600 inherit;font-size:inherit;letter-spacing:0;text-transform:none;color:#fff}
+.foot-infos dd{margin:0;text-align:left}
 .foot h2{color:#fff;margin:0 0 14px;font-size:16px}
 .foot ul{list-style:none;padding:0;margin:0}.foot li{padding:4px 0}
 .foot a{text-decoration:none}.foot a:hover{color:var(--gold)}
@@ -309,9 +310,10 @@ dd{margin:2px 0 0}
   .portrait,.mot-full .portrait{position:relative;top:auto;width:100%;max-width:360px;justify-self:center}
   .reperes ul{gap:12px}
   .fgrid{grid-template-columns:1fr 1fr 1fr}
+  .foot address a{overflow-wrap:anywhere}
   .foot-id{grid-column:1/-1}
   .car-slide{grid-template-columns:1fr;min-height:0}
-  .herologo,.bigico,.hero-ico,.h3d{display:none}
+  .bigico,.hero-ico,.h3d{display:none}
 }
 /* Téléphone */
 @media (max-width:560px){

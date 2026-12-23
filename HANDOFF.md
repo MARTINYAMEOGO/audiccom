@@ -74,6 +74,15 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-23 (9) : tout ce qui précède publié à la demande de l'utilisateur ; les mentions « non publié » ci-dessous sont périmées.
+- 2026-12-23 (8) : logos de l'en-tête et du pied de page agrandis (52 → 62 px). Non publié.
+- 2026-12-23 (7) : mentions « À compléter » retirées du pied de page (libellés seuls). Non publié.
+- 2026-12-23 (6) : bloc d'informations aligné sous le texte « AUDICCOM » du pied de page. Non publié.
+- 2026-12-23 (5) : bloc IFU/RCCM/accréditation/horaires harmonisé avec les colonnes du pied de page. Non publié.
+- 2026-12-23 (4) : centrage du logo annulé ; IFU, RCCM, accréditation FDFP et horaires ajoutés sous le logo (`C.ifu`, `C.rccm`, `C.agrement`, `C.horaires` vides : à demander). En Côte d'Ivoire l'identifiant fiscal est plutôt le NCC, à confirmer. Non publié.
+- 2026-12-23 (3) : logo du pied de page centré sur la ligne des colonnes (l'essai sur une ligne seule a été refusé). Non publié.
+- 2026-12-23 (2) : phrase de présentation retirée sous le logo du pied de page. Non publié.
+- 2026-12-23 : supprimé l'image du logo affichée avant le disque 3D (première diapositive). Non publié.
 - 2026-12-22 (11) : lettre du Gérant alignée sur le modèle fourni (texte foncé, justifié, sans coupure de mots). Signature finale non remise (retirée plus tôt à sa demande). Publié.
 - 2026-12-22 (10) : adresse du site passée à contact@audiccom.com. Publié avec les icônes Facebook/LinkedIn. Test d'envoi à la boîte à faire.
 - 2026-12-22 (9) : retour au bleu foncé d'origine (capture de l'utilisateur) ; icônes Facebook/LinkedIn conservées. Publié.
