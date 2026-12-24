@@ -280,7 +280,7 @@ function page(file, title, desc, body, active) {
   ).join("");
   const html = `<!doctype html>
 <html lang="${en ? "en" : "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${C.nom} | ${title}</title><meta name="description" content="${desc}">
+<title>${C.nom}</title><meta name="description" content="${desc}">
 <meta name="robots" content="${C.enLigne ? "index,follow" : "noindex,nofollow"}"><meta name="theme-color" content="#0f2a4a">
 <link rel="canonical" href="${C.url}/${en ? "en/" : ""}${slug}"><link rel="alternate" hreflang="fr" href="${C.url}/${slug}"><link rel="alternate" hreflang="en" href="${C.url}/en/${slug}"><link rel="alternate" hreflang="x-default" href="${C.url}/${slug}">
 <meta property="og:type" content="website"><meta property="og:locale" content="${en ? "en_US" : "fr_CI"}"><meta property="og:site_name" content="${C.nom}"><meta property="og:title" content="${C.nom} | ${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${C.url}/${en ? "en/" : ""}${slug}"><meta property="og:image" content="${C.url}/assets/logo.jpg">
