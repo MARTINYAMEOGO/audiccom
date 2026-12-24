@@ -74,6 +74,7 @@ Non traduit volontairement : texte gravé dans le logo / disque 3D (AUDIT, FORMA
 - Vérifié : accueil 1280 px et 375 px (EN), aucun texte sans traduction, aucune erreur console, rendu du Word (Word installé). Les commandes du guide n'ont pas été rejouées de bout en bout ; le branchement du domaine n'a pas été testé.
 
 ## Journal
+- 2026-12-24 : titre des onglets « AUDICCOM | page » (nom en premier, visible même tronqué). Publié.
 - 2026-12-23 (9) : tout ce qui précède publié à la demande de l'utilisateur ; les mentions « non publié » ci-dessous sont périmées.
 - 2026-12-23 (8) : logos de l'en-tête et du pied de page agrandis (52 → 62 px). Non publié.
 - 2026-12-23 (7) : mentions « À compléter » retirées du pied de page (libellés seuls). Non publié.
